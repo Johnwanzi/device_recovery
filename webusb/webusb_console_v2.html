@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneKey Pro 2 WebUSB Console</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #2a2a2a;
+            color: #eee;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            min-height: 100vh;
+        }
+        .main-content {
+            flex: 1;
+            max-width: 1200px;
+        }
+        h1 { color: #00d4aa; margin-bottom: 10px; font-size: 32px; }
+        .subtitle { color: #aaa; margin-bottom: 30px; font-size: 18px; }
+        h3 { font-size: 22px; }
+        .card {
+            background: #333333;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        button {
+            background: #00d4aa;
+            color: #1a1a2e;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover { background: #00f5c4; }
+        button:disabled { background: #444; color: #888; cursor: not-allowed; }
+        button.danger { background: #e74c3c; color: white; }
+        button.danger:hover { background: #ff6b5b; }
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .status.connected { background: #00d4aa33; color: #00d4aa; }
+        .status.disconnected { background: #e74c3c33; color: #e74c3c; }
+        input, textarea {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #1a1a1a;
+            color: #eee;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        textarea { height: 150px; resize: vertical; }
+        .log {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 18px;
+            height: 250px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        .log-entry { margin-bottom: 4px; }
+        .log-tx { color: #00d4aa; }
+        .log-rx { color: #3498db; }
+        .log-info { color: #f39c12; }
+        .log-error { color: #e74c3c; }
+        .flex { display: flex; gap: 10px; align-items: center; }
+        label { display: block; margin-bottom: 10px; color: #bbb; font-size: 16px; }
+        .progress-bar {
+            width: 100%;
+            height: 28px;
+            background: #1a1a1a;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4aa, #3498db);
+            transition: width 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .stat-box {
+            background: #1a1a1a;
+            padding: 18px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #00d4aa;
+        }
+        .stat-label {
+            font-size: 12px;
+            color: #888;
+            margin-top: 5px;
+        }
+        .test-config {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .test-config input {
+            margin-bottom: 0;
+        }
+        select {
+            width: 100%;
+            padding: 14px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #1a1a1a;
+            color: #eee;
+            font-size: 16px;
+        }
+        .tabs {
+            margin-bottom: 15px;
+        }
+        .tab-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .tab-btn {
+            background: #1a1a1a;
+            color: #aaa;
+            border: 1px solid #444;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .tab-btn.active {
+            background: #333333;
+            color: #00d4aa;
+            border-color: #00d4aa;
+        }
+        .tab-btn:hover:not(.active) {
+            background: #1a1a3e;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .pb-msg-info {
+            background: #1a1a1a;
+            padding: 14px;
+            border-radius: 8px;
+            margin-top: 12px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .pb-msg-info .label { color: #aaa; }
+        .pb-msg-info .value { color: #00d4aa; }
+        .status-bar {
+            width: 100%;
+        }
+        .status-bar-content {
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 18px;
+            height: 500px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        .status-bar h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+        .status-entry {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #444;
+        }
+        .status-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .status-entry-header {
+            font-size: 16px;
+            color: #aaa;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .fw-notif-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 0;
+            font-size: 14px;
+        }
+        .fw-notif-target {
+            min-width: 130px;
+            color: #ddd;
+            font-weight: 600;
+        }
+        .fw-progress-bar {
+            flex: 1;
+            height: 18px;
+            background: #333;
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+        .fw-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4aa, #00a080);
+            transition: width 0.2s ease;
+        }
+        .fw-progress-pct {
+            min-width: 48px;
+            text-align: right;
+            color: #00d4aa;
+            font-family: 'Monaco', 'Consolas', monospace;
+        }
+        .fw-progress-stage {
+            color: #888;
+            font-style: italic;
+            font-size: 12px;
+        }
+        .fw-status-badge {
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .fw-status-finished { background: #1d4d35; color: #6fd39b; }
+        .fw-status-in_progress { background: #3d4520; color: #d4c800; }
+        .fw-status-failed { background: #501a1a; color: #ff6666; }
+        .fw-status-unknown { background: #333; color: #aaa; }
+        .status-entry-content {
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+        }
+        .status-entry-content .param {
+            display: inline-flex;
+            align-items: center;
+        }
+        .status-entry-content .key {
+            color: #888;
+            margin-right: 6px;
+        }
+        .status-entry-content .value {
+            color: #00d4aa;
+        }
+        .status-entry-content .error {
+            color: #e74c3c;
+        }
+        .status-entry-content .success {
+            color: #2ecc71;
+        }
+        .status-entry-time {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+        }
+        @media (max-width: 1024px) {
+            body {
+                flex-direction: column;
+            }
+            .status-bar {
+                width: 100%;
+                position: relative;
+                top: 0;
+            }
+        }
+        .tab-group-label {
+            flex: 0 0 90px;
+            color: #888;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: right;
+            padding-right: 6px;
+        }
+        .hint {
+            background: #2a2a3a;
+            border-left: 3px solid #00d4aa;
+            color: #bbb;
+            font-size: 14px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+        .step-title {
+            color: #00d4aa;
+            font-size: 15px;
+            font-weight: 600;
+            margin: 18px 0 8px;
+            border-top: 1px solid #444;
+            padding-top: 14px;
+        }
+        .step-title:first-child { border-top: none; padding-top: 0; margin-top: 0; }
+        table.records {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        table.records th, table.records td {
+            text-align: left;
+            padding: 6px 10px;
+            border-bottom: 1px solid #444;
+        }
+        table.records th { color: #888; font-weight: 500; }
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .badge.ok { background: #00d4aa33; color: #00d4aa; }
+        .badge.bad { background: #e74c3c33; color: #e74c3c; }
+        .badge.pending { background: #f39c1233; color: #f39c12; }
+        .mono {
+            font-family: 'SF Mono', Consolas, monospace;
+            font-size: 13px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="main-content">
+        <h1>🔐 OneKey Pro 2 WebUSB Console</h1>
+        <p class="subtitle">Device / Filesystem / Firmware / FindMy operations over WebUSB — protocol synced with latest messages.proto</p>
+
+        <div class="card">
+        <div class="flex" style="justify-content: space-between; margin-bottom: 20px;">
+            <div>
+                <h3 style="margin: 0;">Connection</h3>
+            </div>
+            <span id="status" class="status disconnected">Disconnected</span>
+        </div>
+        <button id="connectBtn" onclick="connect()">🔌 Connect Device</button>
+        <button id="disconnectBtn" class="danger" onclick="disconnect()" disabled>Disconnect</button>
+    </div>
+
+    <div class="card">
+        <h3>Commands</h3>
+        <div class="tabs">
+            <div class="tab-row">
+                <span class="tab-group-label">Device</span>
+                <button class="tab-btn active" onclick="switchPbTab('ping')">Ping</button>
+                <button class="tab-btn" onclick="switchPbTab('protoinfo')">Protocol Info</button>
+                <button class="tab-btn" onclick="switchPbTab('reboot')">Reboot</button>
+                <button class="tab-btn" onclick="switchPbTab('diskctrl')">USB MSC</button>
+            </div>
+            <div class="tab-row">
+                <span class="tab-group-label">Filesystem</span>
+                <button class="tab-btn" onclick="switchPbTab('filewrite')">File Write</button>
+                <button class="tab-btn" onclick="switchPbTab('filewritetest')">Write Test</button>
+                <button class="tab-btn" onclick="switchPbTab('pathinfo')">Path Info</button>
+            </div>
+            <div class="tab-row">
+                <span class="tab-group-label">Firmware</span>
+                <button class="tab-btn" onclick="switchPbTab('fwupdate')">FW Update</button>
+            </div>
+            <div class="tab-row">
+                <span class="tab-group-label">FindMy</span>
+                <button class="tab-btn" onclick="switchPbTab('findmy')">FindMy Token</button>
+            </div>
+        </div>
+
+        <div id="pb-tab-ping" class="tab-content active">
+            <label>Ping Message (optional string data):</label>
+            <input type="text" id="pbPingMessage" placeholder="Enter ping message..." value="Hello from WebUSB!">
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendPbPing()" id="sendPbPingBtn" disabled>Send Ping</button>
+            </div>
+            <div class="pb-msg-info" id="pbPingInfo" style="display: none;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="pbPingTxType">-</span></div>
+                <div><span class="label">TX payload:</span> <span class="value" id="pbPingTxPayload">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="pbPingRxType">-</span></div>
+                <div><span class="label">RX payload:</span> <span class="value" id="pbPingRxPayload">-</span></div>
+                <div><span class="label">Decoded:</span> <span class="value" id="pbPingDecoded">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-protoinfo" class="tab-content">
+            <div class="hint">Reports the running build fingerprint and its live handler registry — the authoritative
+            way to see which commands the current stage (romloader / bootloader / app) accepts.</div>
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendProtocolInfo()" id="sendProtoInfoBtn" disabled>ℹ️ Query Protocol Info</button>
+            </div>
+            <div class="pb-msg-info" id="protoInfoResult" style="display: none; margin-top: 15px;">
+                <div><span class="label">Version:</span> <span class="value" id="protoInfoVersion">-</span></div>
+                <div><span class="label">Fingerprint:</span> <span class="value mono" id="protoInfoFingerprint">-</span></div>
+                <div><span class="label">Supported:</span> <span class="value" id="protoInfoCount">-</span></div>
+                <div class="mono" id="protoInfoSupported" style="margin-top: 8px; color: #aaa;"></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-filewrite" class="tab-content">
+            <label>Select file to upload:</label>
+            <input type="file" id="fileWriteInput" accept=".bin,.fw,.img,*/*" style="margin-bottom: 10px;">
+            <div class="test-config">
+                <div>
+                    <label>Target path (on device):</label>
+                    <input type="text" id="fileWritePath" placeholder="vol1:filename.bin" value="vol1:test.bin">
+                </div>
+                <div>
+                    <label>Chunk size (bytes):</label>
+                    <input type="number" id="fileWriteChunkSize" min="64" max="4096" value="1024">
+                </div>
+            </div>
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="startFileWrite()" id="startFileWriteBtn" disabled>Upload File</button>
+                <button onclick="stopFileWrite()" id="stopFileWriteBtn" disabled style="background: #e74c3c; color: white;">Stop</button>
+            </div>
+            <div class="progress-bar" id="fileWriteProgressBar" style="display: none;">
+                <div class="progress-fill" id="fileWriteProgressFill" style="width: 0%;">0%</div>
+            </div>
+            <div class="pb-msg-info" id="fileWriteInfo" style="display: none;">
+                <div><span class="label">File:</span> <span class="value" id="fileWriteFileName">-</span></div>
+                <div><span class="label">Size:</span> <span class="value" id="fileWriteFileSize">-</span></div>
+                <div><span class="label">Status:</span> <span class="value" id="fileWriteStatus">-</span></div>
+                <div><span class="label">Progress:</span> <span class="value" id="fileWriteProgress">-</span></div>
+                <div><span class="label">Speed:</span> <span class="value" id="fileWriteSpeed">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-filewritetest" class="tab-content">
+            <label>Data source:</label>
+            <div class="flex" style="margin-bottom: 10px;">
+                <button onclick="switchTestDataSource('file')" id="testSrcFileBtn" class="tab-btn active" style="margin: 0; border-radius: 8px;">From File</button>
+                <button onclick="switchTestDataSource('random')" id="testSrcRandBtn" class="tab-btn" style="margin: 0; border-radius: 8px;">Random Data</button>
+            </div>
+            <div id="testSrcFile">
+                <input type="file" id="fwTestFileInput" accept=".bin,.fw,.img,*/*" style="margin-bottom: 10px;">
+            </div>
+            <div id="testSrcRandom" style="display: none;">
+                <label>Random data size (bytes):</label>
+                <input type="number" id="fwTestRandSize" min="64" max="1048576" value="4096">
+            </div>
+            <div class="test-config">
+                <div>
+                    <label>Target path (on device):</label>
+                    <input type="text" id="fwTestPath" placeholder="vol1:filename.bin" value="vol1:test.bin">
+                </div>
+                <div>
+                    <label>Chunk size (bytes):</label>
+                    <input type="number" id="fwTestChunkSize" min="64" max="4096" value="1024">
+                </div>
+                <div>
+                    <label>Write count (0=infinite):</label>
+                    <input type="number" id="fwTestCount" min="0" max="100000" value="10">
+                </div>
+                <div>
+                    <label>Interval (ms):</label>
+                    <input type="number" id="fwTestInterval" min="0" max="60000" value="1000">
+                </div>
+            </div>
+            <div class="flex" style="margin-top: 10px; align-items: center;">
+                <label style="margin: 0; display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="fwTestVerify" style="width: auto; margin: 0;">
+                    Verify after write (read back)
+                </label>
+            </div>
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="startFileWriteTest()" id="startFwTestBtn" disabled>Start Test</button>
+                <button onclick="stopFileWriteTest()" id="stopFwTestBtn" disabled style="background: #e74c3c; color: white;">Stop</button>
+            </div>
+            <div class="progress-bar" id="fwTestProgressBar" style="display: none;">
+                <div class="progress-fill" id="fwTestProgressFill" style="width: 0%;">0%</div>
+            </div>
+            <div class="pb-msg-info" id="fwTestInfo" style="display: none;">
+                <div><span class="label">File:</span> <span class="value" id="fwTestFileName">-</span></div>
+                <div><span class="label">Size:</span> <span class="value" id="fwTestFileSize">-</span></div>
+                <div><span class="label">Round:</span> <span class="value" id="fwTestRound">-</span></div>
+                <div><span class="label">Round Progress:</span> <span class="value" id="fwTestRoundProgress">-</span></div>
+                <div><span class="label">Speed:</span> <span class="value" id="fwTestSpeed">-</span></div>
+                <div><span class="label">Status:</span> <span class="value" id="fwTestStatus">-</span></div>
+                <div><span class="label">Success:</span> <span class="value" id="fwTestSuccess">-</span></div>
+                <div><span class="label">Failed:</span> <span class="value" id="fwTestFailed">-</span></div>
+                <div><span class="label">Verify:</span> <span class="value" id="fwTestVerify_result">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-pathinfo" class="tab-content">
+            <label>Path (on device):</label>
+            <input type="text" id="pathInfoPath" placeholder="vol1:filename.bin" value="vol1:test.bin">
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendPathInfo()" id="sendPathInfoBtn" disabled>📋 Query Path Info</button>
+            </div>
+            <div class="pb-msg-info" id="pathInfoResult" style="display: none; margin-top: 15px;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="pathInfoTxType">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="pathInfoRxType">-</span></div>
+                <div><span class="label">Exist:</span> <span class="value" id="pathInfoExist">-</span></div>
+                <div><span class="label">Size:</span> <span class="value" id="pathInfoSize">-</span></div>
+                <div><span class="label">Is Directory:</span> <span class="value" id="pathInfoIsDir">-</span></div>
+                <div><span class="label">Time:</span> <span class="value" id="pathInfoTime">-</span></div>
+                <div><span class="label">Attributes:</span> <span class="value" id="pathInfoAttrs">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-fwupdate" class="tab-content">
+            <div class="hint">Two-step flow: <b>Stage</b> declares the targets, <b>Request</b> starts the install
+            (requires on-device confirmation — watch the device screen). Progress is no longer pushed; poll
+            <b>Status</b> for the per-target records.</div>
+
+            <div class="step-title">Step 1 — Stage target</div>
+            <label>Target:</label>
+            <select id="fwUpdateTargetType" style="margin-bottom: 10px;">
+                <option value="3">Bootloader</option>
+                <option value="4" selected>Application P1</option>
+                <option value="5">Application P2</option>
+                <option value="6">Coprocessor (BLE)</option>
+                <option value="7">SE01</option>
+                <option value="8">SE02</option>
+                <option value="9">SE03</option>
+                <option value="10">SE04</option>
+                <option value="2">Romloader</option>
+                <option value="1">Crate</option>
+            </select>
+            <label>Firmware file path (on device):</label>
+            <input type="text" id="fwUpdatePath" placeholder="vol0:firmware/xxx.bin" value="vol0:firmware/core_p1.bin">
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendFirmwareStage()" id="fwStageBtn" disabled>📦 Stage Target</button>
+            </div>
+
+            <div class="step-title">Step 2 — Request install (on-device confirm)</div>
+            <div class="flex">
+                <button onclick="sendFirmwareRequest()" id="fwRequestBtn" disabled>🚀 Request Update</button>
+            </div>
+
+            <div class="step-title">Step 3 — Poll status</div>
+            <div class="flex">
+                <button onclick="queryFirmwareStatus()" id="fwStatusBtn" disabled>📋 Get Status</button>
+            </div>
+            <div id="fwRecords" style="display: none;"></div>
+
+            <div class="pb-msg-info" id="fwUpdateResult" style="display: none; margin-top: 15px;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="fwUpdateTxType">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="fwUpdateRxType">-</span></div>
+                <div><span class="label">Result:</span> <span class="value" id="fwUpdateResultText">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-findmy" class="tab-content">
+            <div class="hint">Bootloader-only relay to the BLE coprocessor. Token file ≤ 256 bytes; on a successful
+            import the BLE module resets itself (a short link drop afterwards is expected). The reply always mirrors
+            the coprocessor's own status — no response means the coprocessor did not answer (host-side timeout).</div>
+
+            <div class="step-title">Import token</div>
+            <label>Token file (raw bytes, 1..256 B):</label>
+            <input type="file" id="findmyTokenFile" style="margin-bottom: 10px;">
+            <div class="pb-msg-info" id="findmyFileInfo" style="display: none;">
+                <div><span class="label">File:</span> <span class="value" id="findmyFileName">-</span></div>
+                <div><span class="label">Size:</span> <span class="value" id="findmyFileSize">-</span></div>
+                <div><span class="label">Preview:</span> <span class="value mono" id="findmyFilePreview">-</span></div>
+            </div>
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendFindMyTokenUpdate()" id="findmyImportBtn" disabled>📥 Import Token</button>
+            </div>
+            <div class="pb-msg-info" id="findmyImportResult" style="display: none; margin-top: 10px;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="findmyImportTxType">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="findmyImportRxType">-</span></div>
+                <div><span class="label">Result:</span> <span class="value" id="findmyImportResultText">-</span></div>
+            </div>
+
+            <div class="step-title">Query burn state</div>
+            <div class="flex">
+                <button onclick="sendFindMyTokenStateGet()" id="findmyQueryBtn" disabled>🔍 Query Token State</button>
+            </div>
+            <div class="pb-msg-info" id="findmyQueryResult" style="display: none; margin-top: 10px;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="findmyQueryTxType">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="findmyQueryRxType">-</span></div>
+                <div><span class="label">Burned:</span> <span class="value" id="findmyQueryBurned">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-diskctrl" class="tab-content">
+            <div class="hint">DeviceMiscUsbMscControl — romloader only. The device acks with Success and then
+            re-enumerates USB; reconnect afterwards.</div>
+            <label>USB Mass Storage:</label>
+            <select id="diskCtrlEnable" style="margin-bottom: 10px;">
+                <option value="0">Disable MSC</option>
+                <option value="1">Enable MSC</option>
+            </select>
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendDiskControl()" id="sendDiskCtrlBtn" disabled>💾 Send MSC Control</button>
+            </div>
+            <div class="pb-msg-info" id="diskCtrlResult" style="display: none; margin-top: 15px;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="diskCtrlTxType">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="diskCtrlRxType">-</span></div>
+                <div><span class="label">Result:</span> <span class="value" id="diskCtrlResultText">-</span></div>
+            </div>
+        </div>
+
+        <div id="pb-tab-reboot" class="tab-content">
+            <label>Reboot Type:</label>
+            <select id="rebootType" style="margin-bottom: 10px;">
+                <option value="0">Normal</option>
+                <option value="1">Romloader</option>
+                <option value="2">Bootloader</option>
+            </select>
+            <div class="flex" style="margin-top: 10px;">
+                <button onclick="sendReboot()" id="sendRebootBtn" disabled>🔄 Reboot Device</button>
+            </div>
+            <div class="pb-msg-info" id="rebootResult" style="display: none; margin-top: 15px;">
+                <div><span class="label">TX msg_type:</span> <span class="value" id="rebootTxType">-</span></div>
+                <div><span class="label">RX msg_type:</span> <span class="value" id="rebootRxType">-</span></div>
+                <div><span class="label">Result:</span> <span class="value" id="rebootResultText">-</span></div>
+            </div>
+        </div>
+    </div>
+
+        <div class="status-bar card">
+            <div class="flex" style="justify-content: space-between; margin-bottom: 10px;">
+                <h3 style="margin: 0;">📊 Command Status</h3>
+                <label style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px;">
+                    <input type="checkbox" id="statusLogToggle" checked style="width: auto; margin: 0;">
+                    Enable
+                </label>
+            </div>
+            <div id="statusBarContent" class="status-bar-content"></div>
+        </div>
+
+        <div class="card">
+            <div class="flex" style="justify-content: space-between; margin-bottom: 10px;">
+                <h3 style="margin: 0;">Log</h3>
+                <label style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px;">
+                    <input type="checkbox" id="rxDebugToggle" style="width: auto; margin: 0;" onchange="rxDebug = this.checked">
+                    RX Debug
+                </label>
+            </div>
+            <div id="log" class="log"></div>
+            <button onclick="clearLog()" style="margin-top: 10px; background: #444; color: #ccc; font-size: 16px;">Clear Log</button>
+        </div>
+    </div>
+
+    <script>
+        const VID = 0x1209;
+        const PID = 0x53c1;  // OneKey Pro 2
+        const PACKET_SIZE = 4096;  // WebUSB packet size (max single transfer)
+        const RX_BUFFER_SIZE = 4096;  // Receive buffer for large responses
+
+        let device = null;
+        let interfaceNumber = 0;
+        let endpointIn = null;
+        let endpointOut = null;
+
+        // ==================== RX Message Queue ====================
+        let rxLoopRunning = false;
+        let rxBuffer = new Uint8Array(0);
+        const rxWaiters = [];
+        const rxUnsolicited = [];
+        // FIFO of raw USB chunks — reader enqueues, processor drains, so slow
+        // parse/dispatch handlers never delay the next transferIn call.
+        const rxRawQueue = [];
+        let rxProcessorRunning = false;
+        let rxProcessorWakeup = null;
+
+        function rxAppend(newData) {
+            const merged = new Uint8Array(rxBuffer.length + newData.length);
+            merged.set(rxBuffer, 0);
+            merged.set(newData, rxBuffer.length);
+            rxBuffer = merged;
+        }
+
+        function rxTryParseFrame() {
+            while (rxBuffer.length > 0) {
+                const sofIdx = rxBuffer.indexOf(PROTO_HEAD_SOF);
+                if (sofIdx < 0) { rxBuffer = new Uint8Array(0); return null; }
+                if (sofIdx > 0) {
+                    log(`[RX] skipped ${sofIdx} bytes before SOF`, 'error');
+                    rxBuffer = rxBuffer.slice(sofIdx);
+                }
+                if (rxBuffer.length < PROTO_HEAD_CRC_SIZE) return null;
+                const frameLen = rxBuffer[1] | (rxBuffer[2] << 8);
+                if (frameLen < PROTO_HEAD_CRC_SIZE || frameLen > 8192) {
+                    log(`[RX] invalid frame len ${frameLen}, skip SOF`, 'error');
+                    rxBuffer = rxBuffer.slice(1);
+                    continue;
+                }
+                if (rxBuffer.length < frameLen) return null;
+                const frame = rxBuffer.slice(0, frameLen);
+                rxBuffer = rxBuffer.slice(frameLen);
+
+                const headCrc = crc8(frame, 3);
+                if (headCrc !== frame[3]) {
+                    log(`[RX] head CRC mismatch: calc=0x${headCrc.toString(16)} got=0x${frame[3].toString(16)}`, 'error');
+                    continue;
+                }
+                const dataCrc = crc8(frame, frameLen - 1);
+                if (dataCrc !== frame[frameLen - 1]) {
+                    log(`[RX] data CRC mismatch: calc=0x${dataCrc.toString(16)} got=0x${frame[frameLen - 1].toString(16)}`, 'error');
+                    continue;
+                }
+
+                const payloadData = frame.slice(7, frameLen - 1);
+                const resp = parsePbResponse(payloadData);
+                if (resp) return resp;
+            }
+            return null;
+        }
+
+        function rxDispatch(msg) {
+            if (rxWaiters.length > 0) {
+                const waiter = rxWaiters.shift();
+                waiter.resolve(msg);
+                return;
+            }
+            rxUnsolicited.push(msg);
+            const name = PB_MSG_NAME[msg.msgType] || msg.msgType;
+            log(`[RX] unsolicited msg: ${name}`, 'info');
+        }
+
+        let rxDebug = false;
+
+        function rxWakeProcessor() {
+            if (rxProcessorWakeup) {
+                const w = rxProcessorWakeup;
+                rxProcessorWakeup = null;
+                w();
+            }
+        }
+
+        function rxWaitForData() {
+            if (rxRawQueue.length > 0 || !rxProcessorRunning) return Promise.resolve();
+            return new Promise(resolve => { rxProcessorWakeup = resolve; });
+        }
+
+        async function rxLoop() {
+            rxLoopRunning = true;
+            log('[RX] background reader started', 'info');
+            while (rxLoopRunning && device) {
+                try {
+                    const result = await device.transferIn(endpointIn, RX_BUFFER_SIZE);
+                    if (!result.data || result.data.byteLength === 0) {
+                        if (rxDebug) log(`[RX] empty transfer`, 'info');
+                        continue;
+                    }
+                    const raw = new Uint8Array(result.data.buffer);
+                    rxRawQueue.push(raw);
+                    if (rxDebug) log(`[RX] enq ${raw.length}B q=${rxRawQueue.length}`, 'rx');
+                    rxWakeProcessor();
+                } catch (e) {
+                    if (!rxLoopRunning || !device) break;
+                    log(`[RX] read error: ${e.message}`, 'error');
+                    await new Promise(r => setTimeout(r, 100));
+                }
+            }
+            log('[RX] background reader stopped', 'info');
+        }
+
+        async function rxProcessLoop() {
+            rxProcessorRunning = true;
+            log('[RX] processor started', 'info');
+            while (rxProcessorRunning) {
+                if (rxRawQueue.length === 0) {
+                    await rxWaitForData();
+                    if (!rxProcessorRunning) break;
+                    continue;
+                }
+                const raw = rxRawQueue.shift();
+                if (rxDebug) {
+                    const hex = Array.from(raw.slice(0, 32)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+                    log(`[RX] IN ${raw.length}B: ${hex}${raw.length > 32 ? '...' : ''} | buf=${rxBuffer.length} waiters=${rxWaiters.length} q=${rxRawQueue.length}`, 'rx');
+                }
+                rxAppend(raw);
+                // Drain all glued protocol frames from rxBuffer. A parse or
+                // handler exception on one frame must NOT halt the drain, or
+                // the remaining frames stay stuck in rxBuffer and look lost.
+                let framesDispatched = 0;
+                while (true) {
+                    let msg;
+                    try {
+                        msg = rxTryParseFrame();
+                    } catch (e) {
+                        log(`[RX] parse error: ${e.message}`, 'error');
+                        console.error(e);
+                        break;
+                    }
+                    if (msg === null) break;
+                    framesDispatched++;
+                    const name = PB_MSG_NAME[msg.msgType] || msg.msgType;
+                    if (rxDebug) log(`[RX] frame #${framesDispatched}: ${name} payload=${msg.pbPayload.length}B | buf=${rxBuffer.length} waiters=${rxWaiters.length}`, 'rx');
+                    try {
+                        rxDispatch(msg);
+                    } catch (e) {
+                        log(`[RX] dispatch error (${name}): ${e.message}`, 'error');
+                        console.error(e);
+                    }
+                }
+                if (rxDebug && framesDispatched > 1) {
+                    log(`[RX] unpacked ${framesDispatched} glued frames from chunk`, 'info');
+                }
+                if (rxBuffer.length > 0 && rxDebug) {
+                    log(`[RX] pending buf=${rxBuffer.length}B (incomplete frame)`, 'info');
+                }
+            }
+            log('[RX] processor stopped', 'info');
+        }
+
+        function rxStop() {
+            rxLoopRunning = false;
+            rxProcessorRunning = false;
+            rxWakeProcessor();
+            while (rxWaiters.length > 0) {
+                rxWaiters.shift().reject(new Error('Disconnected'));
+            }
+            rxBuffer = new Uint8Array(0);
+            rxUnsolicited.length = 0;
+            rxRawQueue.length = 0;
+        }
+
+        function waitForResponse(timeout = 5000) {
+            return new Promise((resolve, reject) => {
+                const waiter = {};
+                const timer = setTimeout(() => {
+                    const idx = rxWaiters.indexOf(waiter);
+                    if (idx >= 0) rxWaiters.splice(idx, 1);
+                    reject(new Error('Response timeout'));
+                }, timeout);
+                waiter.resolve = (msg) => { clearTimeout(timer); resolve(msg); };
+                waiter.reject = (err) => { clearTimeout(timer); reject(err); };
+                rxWaiters.push(waiter);
+            });
+        }
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.textContent = `[${time}] ${message}`;
+            logDiv.appendChild(entry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function addStatusEntry(cmdName, params, result, errorCode = null) {
+            if (!document.getElementById('statusLogToggle').checked) return;
+            const statusBarContent = document.getElementById('statusBarContent');
+            const entry = document.createElement('div');
+            entry.className = 'status-entry';
+            
+            const time = new Date().toLocaleTimeString();
+            let html = `<div class="status-entry-header">${cmdName}</div>`;
+            html += `<div class="status-entry-content">`;
+            
+            if (params) {
+                for (const [key, value] of Object.entries(params)) {
+                    html += `<div class="param"><span class="key">${key}:</span><span class="value">${value}</span></div>`;
+                }
+            }
+            
+            if (result) {
+                if (errorCode !== null && errorCode !== 0) {
+                    html += `<div class="param"><span class="key">Error Code:</span><span class="error">${errorCode}</span></div>`;
+                    html += `<div class="param"><span class="key">Result:</span><span class="error">${result}</span></div>`;
+                } else {
+                    html += `<div class="param"><span class="key">Result:</span><span class="success">${result}</span></div>`;
+                }
+            }
+            
+            html += `</div>`;
+            html += `<div class="status-entry-time">${time}</div>`;
+            
+            entry.innerHTML = html;
+            statusBarContent.insertBefore(entry, statusBarContent.firstChild);
+            
+            if (statusBarContent.children.length > 20) {
+                statusBarContent.removeChild(statusBarContent.lastChild);
+            }
+        }
+
+        // Every command button that follows the connection state; connect enables,
+        // disconnect disables. Keep in sync when adding a tab.
+        const CMD_BUTTON_IDS = [
+            'sendPbPingBtn', 'sendProtoInfoBtn', 'sendRebootBtn', 'sendDiskCtrlBtn',
+            'startFileWriteBtn', 'startFwTestBtn', 'sendPathInfoBtn',
+            'fwStageBtn', 'fwRequestBtn', 'fwStatusBtn',
+            'findmyImportBtn', 'findmyQueryBtn',
+        ];
+
+        function updateUI(connected) {
+            const status = document.getElementById('status');
+            status.textContent = connected ? 'Connected' : 'Disconnected';
+            status.className = connected ? 'status connected' : 'status disconnected';
+            document.getElementById('connectBtn').disabled = connected;
+            document.getElementById('disconnectBtn').disabled = !connected;
+            for (const id of CMD_BUTTON_IDS) {
+                const btn = document.getElementById(id);
+                if (!btn) continue;
+                if (id === 'startFwTestBtn' && connected && fwTestRunning) continue;
+                btn.disabled = !connected;
+            }
+        }
+
+        async function connect() {
+            try {
+                log('Requesting USB device...', 'info');
+                
+                device = await navigator.usb.requestDevice({
+                    filters: [{ vendorId: VID }]
+                });
+
+                log(`Device selected: ${device.productName} (${device.manufacturerName})`, 'info');
+                log(`VID: 0x${device.vendorId.toString(16)}, PID: 0x${device.productId.toString(16)}`, 'info');
+
+                await device.open();
+                log('Device opened', 'info');
+
+                // Find the vendor interface
+                for (const config of device.configurations) {
+                    for (const iface of config.interfaces) {
+                        for (const alt of iface.alternates) {
+                            if (alt.interfaceClass === 0xFF) {  // Vendor class
+                                interfaceNumber = iface.interfaceNumber;
+                                log(`Found vendor interface: ${interfaceNumber}`, 'info');
+                                
+                                for (const ep of alt.endpoints) {
+                                    if (ep.direction === 'in') {
+                                        endpointIn = ep.endpointNumber;
+                                    } else {
+                                        endpointOut = ep.endpointNumber;
+                                    }
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (endpointIn === null || endpointOut === null) {
+                    throw new Error('Could not find vendor endpoints');
+                }
+
+                log(`Endpoints - IN: ${endpointIn}, OUT: ${endpointOut}`, 'info');
+
+                await device.selectConfiguration(1);
+                await device.claimInterface(interfaceNumber);
+                log('Interface claimed', 'info');
+
+                updateUI(true);
+                log('✅ Connected successfully!', 'info');
+
+                rxLoop();
+                rxProcessLoop();
+
+            } catch (error) {
+                log(`❌ Connection error: ${error.message}`, 'error');
+                console.error(error);
+                device = null;
+                updateUI(false);
+            }
+        }
+
+        async function disconnect() {
+            if (device) {
+                rxStop();
+                const dev = device;
+                device = null;
+                try {
+                    await dev.releaseInterface(interfaceNumber);
+                    await dev.close();
+                    log('Device disconnected', 'info');
+                } catch (error) {
+                    log(`Disconnect error: ${error.message}`, 'error');
+                }
+                updateUI(false);
+            }
+        }
+
+        // ==================== Proto V0 ====================
+        const PROTO_HEAD_SOF = 0x5A;
+        const PROTO_PRE_HEAD_SIZE = 4;
+        const PROTO_HEAD_CRC_SIZE = 8;
+        const PROTO_DATA_TYPE_PACKET = 0;
+        const CRC8_INIT = 0x30;
+
+        let protoSeq = 0;
+
+        // CRC-8 lookup table (same as firmware crc8.c)
+        const crc8_table = new Uint8Array([
+            0x00, 0x5e, 0xbc, 0xe2, 0x61, 0x3f, 0xdd, 0x83, 0xc2, 0x9c, 0x7e, 0x20, 0xa3, 0xfd, 0x1f, 0x41,
+            0x9d, 0xc3, 0x21, 0x7f, 0xfc, 0xa2, 0x40, 0x1e, 0x5f, 0x01, 0xe3, 0xbd, 0x3e, 0x60, 0x82, 0xdc,
+            0x23, 0x7d, 0x9f, 0xc1, 0x42, 0x1c, 0xfe, 0xa0, 0xe1, 0xbf, 0x5d, 0x03, 0x80, 0xde, 0x3c, 0x62,
+            0xbe, 0xe0, 0x02, 0x5c, 0xdf, 0x81, 0x63, 0x3d, 0x7c, 0x22, 0xc0, 0x9e, 0x1d, 0x43, 0xa1, 0xff,
+            0x46, 0x18, 0xfa, 0xa4, 0x27, 0x79, 0x9b, 0xc5, 0x84, 0xda, 0x38, 0x66, 0xe5, 0xbb, 0x59, 0x07,
+            0xdb, 0x85, 0x67, 0x39, 0xba, 0xe4, 0x06, 0x58, 0x19, 0x47, 0xa5, 0xfb, 0x78, 0x26, 0xc4, 0x9a,
+            0x65, 0x3b, 0xd9, 0x87, 0x04, 0x5a, 0xb8, 0xe6, 0xa7, 0xf9, 0x1b, 0x45, 0xc6, 0x98, 0x7a, 0x24,
+            0xf8, 0xa6, 0x44, 0x1a, 0x99, 0xc7, 0x25, 0x7b, 0x3a, 0x64, 0x86, 0xd8, 0x5b, 0x05, 0xe7, 0xb9,
+            0x8c, 0xd2, 0x30, 0x6e, 0xed, 0xb3, 0x51, 0x0f, 0x4e, 0x10, 0xf2, 0xac, 0x2f, 0x71, 0x93, 0xcd,
+            0x11, 0x4f, 0xad, 0xf3, 0x70, 0x2e, 0xcc, 0x92, 0xd3, 0x8d, 0x6f, 0x31, 0xb2, 0xec, 0x0e, 0x50,
+            0xaf, 0xf1, 0x13, 0x4d, 0xce, 0x90, 0x72, 0x2c, 0x6d, 0x33, 0xd1, 0x8f, 0x0c, 0x52, 0xb0, 0xee,
+            0x32, 0x6c, 0x8e, 0xd0, 0x53, 0x0d, 0xef, 0xb1, 0xf0, 0xae, 0x4c, 0x12, 0x91, 0xcf, 0x2d, 0x73,
+            0xca, 0x94, 0x76, 0x28, 0xab, 0xf5, 0x17, 0x49, 0x08, 0x56, 0xb4, 0xea, 0x69, 0x37, 0xd5, 0x8b,
+            0x57, 0x09, 0xeb, 0xb5, 0x36, 0x68, 0x8a, 0xd4, 0x95, 0xcb, 0x29, 0x77, 0xf4, 0xaa, 0x48, 0x16,
+            0xe9, 0xb7, 0x55, 0x0b, 0x88, 0xd6, 0x34, 0x6a, 0x2b, 0x75, 0x97, 0xc9, 0x4a, 0x14, 0xf6, 0xa8,
+            0x74, 0x2a, 0xc8, 0x96, 0x15, 0x4b, 0xa9, 0xf7, 0xb6, 0xe8, 0x0a, 0x54, 0xd7, 0x89, 0x6b, 0x35,
+        ]);
+
+        // CRC-8 calculation using lookup table (init 0x30, same as firmware)
+        function crc8(data, len) {
+            let crc = CRC8_INIT;
+            for (let i = 0; i < len; i++) {
+                crc = crc8_table[crc ^ data[i]];
+            }
+            return crc;
+        }
+
+        function buildProtoFrame(payload, packetSrc, router) {
+            const payloadLen = payload ? payload.length : 0;
+            const frameLen = payloadLen + PROTO_HEAD_CRC_SIZE;
+            const frame = new Uint8Array(frameLen);
+
+            protoSeq = (protoSeq + 1) & 0xFF;
+            if (protoSeq === 0) protoSeq = 1;
+
+            // Header (7 bytes)
+            frame[0] = PROTO_HEAD_SOF;                          // sof
+            frame[1] = frameLen & 0xFF;                         // len low
+            frame[2] = (frameLen >> 8) & 0xFF;                  // len high
+            frame[3] = 0;                                        // crc (placeholder)
+            frame[4] = router & 0xFF;                           // router
+            frame[5] = ((packetSrc & 0x0F) << 2) | (PROTO_DATA_TYPE_PACKET & 0x03); // attr
+            frame[6] = protoSeq;                                // seq
+
+            // CRC8 for pre-head (bytes 0-2)
+            frame[3] = crc8(frame, 3);
+
+            // Payload
+            if (payload && payloadLen > 0) {
+                frame.set(payload, 7);
+            }
+
+            // CRC8 for entire frame (bytes 0 to frameLen-2)
+            frame[frameLen - 1] = crc8(frame, frameLen - 1);
+
+            return frame;
+        }
+
+        // Handle device disconnect
+        navigator.usb.addEventListener('disconnect', (event) => {
+            if (event.device === device) {
+                log('Device was disconnected', 'error');
+                rxStop();
+                device = null;
+                updateUI(false);
+            }
+        });
+
+        // Check WebUSB support
+        if (!navigator.usb) {
+            log('❌ WebUSB is not supported in this browser!', 'error');
+            log('Please use Chrome, Edge, or Opera on desktop.', 'error');
+            document.getElementById('connectBtn').disabled = true;
+        } else {
+            log('WebUSB is supported ✓', 'info');
+        }
+
+        // ==================== Protobuf Messages ====================
+        // Wire IDs mirrored from sys/protobuf/onekey_protocol/legacy/messages.proto
+        // (the canonical MessageType registry). Names follow the current proto.
+        const PB_MSG_TYPE = {
+            ProtocolInfoRequest: 60200,
+            ProtocolInfo: 60201,
+            Ping: 60206,
+            Success: 60207,
+            Failure: 60208,
+            DeviceReboot: 60400,
+            DeviceMiscUsbMscControl: 60440,
+            DeviceFindMyTokenState: 60450,
+            DeviceFindMyTokenUpdate: 60451,
+            DeviceFindMyTokenStateGet: 60452,
+            FilesystemPermissionFix: 60800,
+            FilesystemPathInfo: 60801,
+            FilesystemPathInfoQuery: 60802,
+            FilesystemFile: 60803,
+            FilesystemFileRead: 60804,
+            FilesystemFileWrite: 60805,
+            FilesystemFileDelete: 60806,
+            FilesystemDir: 60807,
+            FilesystemDirList: 60808,
+            FilesystemDirMake: 60809,
+            FilesystemDirRemove: 60810,
+            FilesystemFormat: 60811,
+            DeviceFirmwareUpdateStage: 61000,
+            DeviceFirmwareUpdateRequest: 61001,
+            DeviceFirmwareUpdateStatusGet: 61002,
+            DeviceFirmwareUpdateStatus: 61003,
+        };
+
+        const PB_MSG_NAME = Object.fromEntries(Object.entries(PB_MSG_TYPE).map(([k, v]) => [v, k]));
+
+        // Simple protobuf encoder/decoder for our messages
+        // Protobuf wire types: 0=varint, 2=length-delimited
+        const pbEncoder = {
+            // DeviceFirmwareTargetType — values match firmware FW_MGMT_TARGET_* exactly
+            FirmwareTargetType: {
+                TARGET_INVALID: 0,
+                TARGET_CRATE: 1,
+                TARGET_ROMLOADER: 2,
+                TARGET_BOOTLOADER: 3,
+                TARGET_APPLICATION_P1: 4,
+                TARGET_APPLICATION_P2: 5,
+                TARGET_COPROCESSOR: 6,
+                TARGET_SE01: 7,
+                TARGET_SE02: 8,
+                TARGET_SE03: 9,
+                TARGET_SE04: 10,
+            },
+
+            encodeVarint(value) {
+                const bytes = [];
+                while (value > 0x7f) {
+                    bytes.push((value & 0x7f) | 0x80);
+                    value >>>= 7;
+                }
+                bytes.push(value & 0x7f);
+                return bytes;
+            },
+
+            encodeString(fieldNum, str) {
+                if (!str || str.length === 0) return [];
+                const strBytes = new TextEncoder().encode(str);
+                const tag = (fieldNum << 3) | 2; // wire type 2 = length-delimited
+                return [...this.encodeVarint(tag), ...this.encodeVarint(strBytes.length), ...strBytes];
+            },
+
+            encodePing(message) {
+                // Ping { optional string message = 1; }
+                return new Uint8Array(this.encodeString(1, message));
+            },
+
+            encodeUint32(fieldNum, value, required = false) {
+                // For protobuf, default values (0) are typically not encoded unless required
+                // But nanopb will encode required fields even if 0
+                if (value === 0 && !required) return [];
+                const tag = (fieldNum << 3) | 0; // wire type 0 = varint
+                // For value 0, we need to encode: tag + 0x00
+                return [...this.encodeVarint(tag), ...this.encodeVarint(value)];
+            },
+
+            encodeBool(fieldNum, value) {
+                const tag = (fieldNum << 3) | 0; // wire type 0 = varint
+                return [...this.encodeVarint(tag), value ? 1 : 0];
+            },
+
+            encodeBytes(fieldNum, bytes) {
+                if (!bytes || bytes.length === 0) return [];
+                const tag = (fieldNum << 3) | 2; // wire type 2 = length-delimited
+                return [...this.encodeVarint(tag), ...this.encodeVarint(bytes.length), ...bytes];
+            },
+
+            // File { required string path=1; required uint32 offset=2; required uint32 total_size=3; optional bytes data=4; optional uint32 data_hash=5; optional uint32 processed_byte=6; }
+            encodeFile(path, offset, totalSize, data = null, dataHash = null) {
+                const result = [];
+                // required string path = 1
+                result.push(...this.encodeString(1, path));
+                // required uint32 offset = 2 (required, so encode even if 0)
+                result.push(...this.encodeUint32(2, offset, true));
+                // required uint32 total_size = 3 (required, so encode even if 0)
+                result.push(...this.encodeUint32(3, totalSize, true));
+                // optional bytes data = 4
+                if (data && data.length > 0) {
+                    result.push(...this.encodeBytes(4, data));
+                }
+                // optional uint32 data_hash = 5
+                if (dataHash !== null) {
+                    result.push(...this.encodeUint32(5, dataHash));
+                }
+                return result;
+            },
+
+            // FileWrite { required File file=1; required bool overwrite=2; required bool append=3; optional uint32 ui_percentage=4; }
+            encodeFileWrite(fileBytes, overwrite, append, uiPercentage = null) {
+                const result = [];
+                // required File file = 1 (embedded message, wire type 2)
+                const tag1 = (1 << 3) | 2;
+                result.push(...this.encodeVarint(tag1), ...this.encodeVarint(fileBytes.length), ...fileBytes);
+                // required bool overwrite = 2
+                result.push(...this.encodeBool(2, overwrite));
+                // required bool append = 3
+                result.push(...this.encodeBool(3, append));
+                // optional uint32 ui_percentage = 4
+                if (uiPercentage !== null) {
+                    result.push(...this.encodeUint32(4, uiPercentage));
+                }
+                return new Uint8Array(result);
+            },
+
+            // FixPermission { }
+            encodeFixPermission() {
+                return new Uint8Array([]);
+            },
+
+            // PathInfoQuery { required string path=1; }
+            encodePathInfoQuery(path) {
+                return new Uint8Array(this.encodeString(1, path));
+            },
+
+            // FileRead { required File file=1; optional uint32 chunk_len=2; optional uint32 ui_percentage=3; }
+            encodeFileRead(fileBytes, chunkLen = null, uiPercentage = null) {
+                const result = [];
+                const tag1 = (1 << 3) | 2;
+                result.push(...this.encodeVarint(tag1), ...this.encodeVarint(fileBytes.length), ...fileBytes);
+                if (chunkLen !== null) {
+                    result.push(...this.encodeUint32(2, chunkLen));
+                }
+                if (uiPercentage !== null) {
+                    result.push(...this.encodeUint32(3, uiPercentage));
+                }
+                return new Uint8Array(result);
+            },
+
+            // FileDelete { required string path=1; }
+            encodeFileDelete(path) {
+                return new Uint8Array(this.encodeString(1, path));
+            },
+
+            // DirList { required string path=1; }
+            encodeDirList(path) {
+                return new Uint8Array(this.encodeString(1, path));
+            },
+
+            // DirMake { required string path=1; }
+            encodeDirMake(path) {
+                return new Uint8Array(this.encodeString(1, path));
+            },
+
+            // DirRemove { required string path=1; }
+            encodeDirRemove(path) {
+                return new Uint8Array(this.encodeString(1, path));
+            },
+
+            // DeviceFirmwareTarget { required DeviceFirmwareTargetType target_id=1; required string path=2; }
+            encodeFirmwareTarget(targetId, path) {
+                const result = [];
+                result.push(...this.encodeUint32(1, targetId, true));
+                result.push(...this.encodeString(2, path));
+                return result;
+            },
+
+            // DeviceFirmwareUpdateStage { repeated DeviceFirmwareTarget targets=1; }
+            encodeFirmwareStage(targets) {
+                const result = [];
+                for (const target of targets) {
+                    const targetBytes = this.encodeFirmwareTarget(target.targetId, target.path);
+                    const tag1 = (1 << 3) | 2;
+                    result.push(...this.encodeVarint(tag1), ...this.encodeVarint(targetBytes.length), ...targetBytes);
+                }
+                return new Uint8Array(result);
+            },
+
+            // DeviceReboot { required DeviceRebootType reboot_type=1; }
+            encodeReboot(rebootType) {
+                return new Uint8Array(this.encodeUint32(1, rebootType, true));
+            },
+
+            // DeviceMiscUsbMscControl { required bool enable=1; }
+            encodeMscControl(enable) {
+                return new Uint8Array(this.encodeBool(1, !!enable));
+            },
+
+            // DeviceFindMyTokenUpdate { required bytes token=1; } (1..256 bytes)
+            encodeFindMyTokenUpdate(tokenBytes) {
+                return new Uint8Array(this.encodeBytes(1, tokenBytes));
+            },
+        };
+
+        const pbDecoder = {
+            decodeVarint(data, offset) {
+                let value = 0, shift = 0;
+                while (offset < data.length) {
+                    const byte = data[offset++];
+                    value |= (byte & 0x7f) << shift;
+                    if ((byte & 0x80) === 0) break;
+                    shift += 7;
+                }
+                return { value, offset };
+            },
+
+            decodeString(data, offset, len) {
+                const strBytes = data.slice(offset, offset + len);
+                return new TextDecoder().decode(strBytes);
+            },
+
+            decodeSuccess(data) {
+                // Success { optional string message = 1; }
+                let offset = 0, message = '';
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (fieldNum === 1 && wireType === 2) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        message = this.decodeString(data, off2, len);
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return { message };
+            },
+
+            decodeFailure(data) {
+                // Failure { required FailureType code=1; optional uint32 subcode=2; optional string message=3; }
+                // NOTE: message moved from field 2 to field 3 in the current proto.
+                let offset = 0, code = 0, subcode = 0, message = '';
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (fieldNum === 1 && wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        code = val;
+                        offset = off2;
+                    } else if (fieldNum === 2 && wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        subcode = val;
+                        offset = off2;
+                    } else if (fieldNum === 3 && wireType === 2) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        message = this.decodeString(data, off2, len);
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return { code, subcode, message };
+            },
+
+            // ProtocolInfo { required uint32 version=1; required string build_fingerprint=2; repeated uint32 supported_messages=3; }
+            decodeProtocolInfo(data) {
+                let offset = 0;
+                const result = { version: 0, fingerprint: '', supported: [] };
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (fieldNum === 1 && wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        result.version = val;
+                        offset = off2;
+                    } else if (fieldNum === 2 && wireType === 2) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        result.fingerprint = this.decodeString(data, off2, len);
+                        offset = off2 + len;
+                    } else if (fieldNum === 3 && wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        result.supported.push(val);
+                        offset = off2;
+                    } else if (fieldNum === 3 && wireType === 2) {
+                        // tolerate packed encoding
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        let p = off2;
+                        while (p < off2 + len) {
+                            const { value: val, offset: pn } = this.decodeVarint(data, p);
+                            result.supported.push(val);
+                            p = pn;
+                        }
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return result;
+            },
+
+            // DeviceFindMyTokenState { required bool burned=1; }
+            decodeFindMyTokenState(data) {
+                let offset = 0, burned = false;
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    if ((tag >> 3) === 1 && (tag & 0x7) === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        burned = val !== 0;
+                        offset = off2;
+                    } else {
+                        break;
+                    }
+                }
+                return { burned };
+            },
+
+            // File { required string path=1; required uint32 offset=2; required uint32 total_size=3; optional bytes data=4; optional uint32 data_hash=5; optional uint32 processed_byte=6; }
+            decodeFile(data) {
+                let offset = 0;
+                const result = { path: '', offset: 0, totalSize: 0, data: null, dataHash: null, processedByte: null };
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        offset = off2;
+                        if (fieldNum === 2) result.offset = val;
+                        else if (fieldNum === 3) result.totalSize = val;
+                        else if (fieldNum === 5) result.dataHash = val;
+                        else if (fieldNum === 6) result.processedByte = val;
+                    } else if (wireType === 2) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        if (fieldNum === 1) {
+                            result.path = this.decodeString(data, off2, len);
+                        } else if (fieldNum === 4) {
+                            result.data = data.slice(off2, off2 + len);
+                        }
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return result;
+            },
+
+            // PathInfo { required bool exist=1; required uint64 size=2; required uint32 year=3; ... }
+            decodePathInfo(data) {
+                let offset = 0;
+                const result = { exist: false, size: 0, year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0,
+                    readonly: false, hidden: false, system: false, archive: false, directory: false };
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        offset = off2;
+                        if (fieldNum === 1) result.exist = val !== 0;
+                        else if (fieldNum === 2) result.size = val;
+                        else if (fieldNum === 3) result.year = val;
+                        else if (fieldNum === 4) result.month = val;
+                        else if (fieldNum === 5) result.day = val;
+                        else if (fieldNum === 6) result.hour = val;
+                        else if (fieldNum === 7) result.minute = val;
+                        else if (fieldNum === 8) result.second = val;
+                        else if (fieldNum === 9) result.readonly = val !== 0;
+                        else if (fieldNum === 10) result.hidden = val !== 0;
+                        else if (fieldNum === 11) result.system = val !== 0;
+                        else if (fieldNum === 12) result.archive = val !== 0;
+                        else if (fieldNum === 13) result.directory = val !== 0;
+                    } else {
+                        break;
+                    }
+                }
+                return result;
+            },
+
+            // DeviceFirmwareUpdateStatus { repeated DeviceFirmwareUpdateRecord records=1; }
+            // DeviceFirmwareUpdateRecord { required target_id=1; optional status=10; optional payload_version=20; optional path=30; }
+            decodeFirmwareUpdateStatus(data) {
+                let offset = 0;
+                const result = { records: [] };
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (wireType === 2 && fieldNum === 1) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        result.records.push(this.decodeFirmwareUpdateRecord(data.slice(off2, off2 + len)));
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return result;
+            },
+
+            decodeFirmwareUpdateRecord(data) {
+                let offset = 0;
+                const rec = { targetId: 0, status: null, payloadVersion: null, path: null };
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (wireType === 0) {
+                        const { value: val, offset: off2 } = this.decodeVarint(data, offset);
+                        offset = off2;
+                        if (fieldNum === 1) rec.targetId = val;
+                        else if (fieldNum === 10) rec.status = val;
+                        else if (fieldNum === 20) rec.payloadVersion = val;
+                    } else if (wireType === 2) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        if (fieldNum === 30) rec.path = this.decodeString(data, off2, len);
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return rec;
+            },
+
+            // Dir { required string path=1; optional string child_dirs=2; optional string child_files=3; }
+            decodeDir(data) {
+                let offset = 0;
+                const result = { path: '', childDirs: '', childFiles: '' };
+                while (offset < data.length) {
+                    const { value: tag, offset: off1 } = this.decodeVarint(data, offset);
+                    offset = off1;
+                    const fieldNum = tag >> 3;
+                    const wireType = tag & 0x7;
+                    if (wireType === 2) {
+                        const { value: len, offset: off2 } = this.decodeVarint(data, offset);
+                        const str = this.decodeString(data, off2, len);
+                        if (fieldNum === 1) result.path = str;
+                        else if (fieldNum === 2) result.childDirs = str;
+                        else if (fieldNum === 3) result.childFiles = str;
+                        offset = off2 + len;
+                    } else {
+                        break;
+                    }
+                }
+                return result;
+            },
+        };
+
+        function buildPbFrame(msgType, pbPayload, packetSrc = 0, router = 0) {
+            // Build: 2-byte msg_type (little-endian) + protobuf payload
+            const msgTypeBytes = new Uint8Array([msgType & 0xff, (msgType >> 8) & 0xff]);
+            const payload = new Uint8Array(2 + pbPayload.length);
+            payload.set(msgTypeBytes, 0);
+            payload.set(pbPayload, 2);
+            // Wrap in proto v0 frame
+            return buildProtoFrame(payload, packetSrc, router);
+        }
+
+        function parsePbResponse(data) {
+            // data is the payload from proto v0 frame (after header, before CRC)
+            // Format: 2-byte msg_type (little-endian) + protobuf payload
+            if (data.length < 2) return null;
+            const msgType = data[0] | (data[1] << 8);
+            const pbPayload = data.slice(2);
+            return { msgType, pbPayload };
+        }
+
+        function switchPbTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelector(`[onclick="switchPbTab('${tabName}')"]`)?.classList.add('active');
+            document.getElementById(`pb-tab-${tabName}`)?.classList.add('active');
+        }
+
+        async function sendPbMessage(msgType, pbPayload, timeout = 5000) {
+            if (!device) {
+                throw new Error('Not connected');
+            }
+
+            const frame = buildPbFrame(msgType, pbPayload);
+            const respPromise = waitForResponse(timeout);
+            await device.transferOut(endpointOut, frame);
+            return await respPromise;
+        }
+
+        async function sendPbPing() {
+            if (!device) {
+                log('Not connected!', 'error');
+                return;
+            }
+
+            const message = document.getElementById('pbPingMessage').value;
+            const pbPayload = pbEncoder.encodePing(message);
+            const frame = buildPbFrame(PB_MSG_TYPE.Ping, pbPayload);
+
+            document.getElementById('pbPingInfo').style.display = 'block';
+            document.getElementById('pbPingTxType').textContent = `${PB_MSG_TYPE.Ping} (Ping)`;
+            document.getElementById('pbPingRxType').textContent = 'waiting...';
+            document.getElementById('pbPingRxPayload').textContent = '-';
+            document.getElementById('pbPingDecoded').textContent = '-';
+
+            log(`📦 PB TX Ping: "${message}"`, 'tx');
+
+            try {
+                addStatusEntry('Ping', {
+                    'msg_type': `${PB_MSG_TYPE.Ping}`,
+                    'payload_len': `${pbPayload.length}`
+                }, 'Sending...');
+
+                const resp = await sendPbMessage(PB_MSG_TYPE.Ping, pbPayload, 3000);
+                document.getElementById('pbPingRxType').textContent = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+
+                if (resp.msgType === PB_MSG_TYPE.Success) {
+                    const decoded = pbDecoder.decodeSuccess(resp.pbPayload);
+                    document.getElementById('pbPingDecoded').textContent = `Success: "${decoded.message}"`;
+                    log(`✅ Ping Success: "${decoded.message}"`, 'info');
+                    addStatusEntry('Ping', { 'rx_msg_type': `${resp.msgType}` }, `Success: "${decoded.message}"`, 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const decoded = pbDecoder.decodeFailure(resp.pbPayload);
+                    document.getElementById('pbPingDecoded').textContent = `Failure: code=${decoded.code}, msg="${decoded.message}"`;
+                    log(`❌ Ping Failure: code=${decoded.code}, "${decoded.message}"`, 'error');
+                    addStatusEntry('Ping', { 'rx_msg_type': `${resp.msgType}` }, `Failure: "${decoded.message}"`, decoded.code);
+                } else {
+                    document.getElementById('pbPingDecoded').textContent = `Unexpected msg_type: ${resp.msgType}`;
+                    addStatusEntry('Ping', { 'rx_msg_type': `${resp.msgType}` }, `Unexpected msg_type: ${resp.msgType}`, -1);
+                }
+            } catch (error) {
+                log(`❌ PB Ping error: ${error.message}`, 'error');
+                document.getElementById('pbPingRxType').textContent = 'error';
+                addStatusEntry('Ping', {}, `Error: ${error.message}`, -1);
+            }
+        }
+
+        // ==================== File Write ====================
+        let fileWriteRunning = false;
+        let fileWriteAborted = false;
+        let fileWriteData = null;
+
+        function updateFileWriteProgress(percent, text) {
+            const fill = document.getElementById('fileWriteProgressFill');
+            fill.style.width = percent + '%';
+            fill.textContent = text || (percent.toFixed(1) + '%');
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        async function sendFileWriteChunk(path, offset, totalLen, chunkData, overwrite) {
+            const fileBytes = pbEncoder.encodeFile(path, offset, totalLen, chunkData);
+            const pbPayload = pbEncoder.encodeFileWrite(fileBytes, overwrite, false);
+
+            try {
+                addStatusEntry('FileWrite', {
+                    'path': path, 'offset': `${offset}`,
+                    'chunk_len': `${chunkData.length}`, 'total_len': `${totalLen}`
+                }, 'Sending...');
+
+                const resp = await sendPbMessage(PB_MSG_TYPE.FilesystemFileWrite, pbPayload, 10000);
+
+                if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const decoded = pbDecoder.decodeFailure(resp.pbPayload);
+                    addStatusEntry('FileWrite', { 'rx_msg_type': `${resp.msgType}` },
+                        `Device error: "${decoded.message}"`, decoded.code);
+                    throw new Error(`Device error: code=${decoded.code}, msg="${decoded.message}"`);
+                }
+
+                if (resp.msgType !== PB_MSG_TYPE.FilesystemFile) {
+                    addStatusEntry('FileWrite', { 'rx_msg_type': `${resp.msgType}` },
+                        `Unexpected response type: ${resp.msgType}`, -1);
+                    throw new Error(`Unexpected response type: ${resp.msgType}`);
+                }
+
+                const decoded = pbDecoder.decodeFile(resp.pbPayload);
+                addStatusEntry('FileWrite', {
+                    'rx_msg_type': `${resp.msgType}`,
+                    'processed': `${decoded.processedByte !== null ? decoded.processedByte : offset + chunkData.length}`
+                }, 'Success', 0);
+
+                return decoded;
+            } catch (error) {
+                if (!error.message.includes('Device error') && !error.message.includes('Unexpected')) {
+                    addStatusEntry('FileWrite', {
+                        'offset': `${offset}`, 'chunk_len': `${chunkData.length}`
+                    }, `Error: ${error.message}`, -1);
+                }
+                throw error;
+            }
+        }
+
+        async function startFileWrite() {
+            if (!device) {
+                log('Not connected!', 'error');
+                return;
+            }
+
+            const fileInput = document.getElementById('fileWriteInput');
+            const file = fileInput.files[0];
+            if (!file) {
+                log('Please select a file first', 'error');
+                return;
+            }
+
+            const targetPath = document.getElementById('fileWritePath').value.trim();
+            if (!targetPath) {
+                log('Please enter target path', 'error');
+                return;
+            }
+
+            const chunkSize = parseInt(document.getElementById('fileWriteChunkSize').value) || 1024;
+            if (chunkSize < 64 || chunkSize > 4096) {
+                log('Chunk size must be 64-4096 bytes', 'error');
+                return;
+            }
+
+            // Read file
+            try {
+                fileWriteData = new Uint8Array(await file.arrayBuffer());
+            } catch (e) {
+                log(`Failed to read file: ${e.message}`, 'error');
+                return;
+            }
+
+            const totalLen = fileWriteData.length;
+
+            fileWriteRunning = true;
+            fileWriteAborted = false;
+
+            document.getElementById('startFileWriteBtn').disabled = true;
+            document.getElementById('stopFileWriteBtn').disabled = false;
+            document.getElementById('fileWriteProgressBar').style.display = 'block';
+            document.getElementById('fileWriteInfo').style.display = 'block';
+
+            document.getElementById('fileWriteFileName').textContent = file.name;
+            document.getElementById('fileWriteFileSize').textContent = formatBytes(totalLen);
+            document.getElementById('fileWriteStatus').textContent = 'Uploading...';
+            document.getElementById('fileWriteProgress').textContent = '0 / ' + formatBytes(totalLen);
+            document.getElementById('fileWriteSpeed').textContent = '-';
+
+            updateFileWriteProgress(0);
+
+            log(`📤 Starting file upload: ${file.name} (${formatBytes(totalLen)}) -> ${targetPath}`, 'info');
+
+            const startTime = performance.now();
+            let offset = 0;
+            let isFirstChunk = true;
+
+            try {
+                while (offset < totalLen && !fileWriteAborted) {
+                    const remaining = totalLen - offset;
+                    const thisChunkSize = Math.min(chunkSize, remaining);
+                    const chunkData = fileWriteData.slice(offset, offset + thisChunkSize);
+
+                    const resp = await sendFileWriteChunk(
+                        targetPath,
+                        offset,
+                        totalLen,
+                        chunkData,
+                        isFirstChunk  // overwrite on first chunk
+                    );
+
+                    isFirstChunk = false;
+
+                    // Use processedByte from response to track progress
+                    const processedByte = resp.processedByte !== null ? resp.processedByte : (offset + thisChunkSize);
+                    offset = processedByte;
+
+                    const percent = (offset / totalLen) * 100;
+                    const elapsed = (performance.now() - startTime) / 1000;
+                    const speed = offset / elapsed;
+
+                    updateFileWriteProgress(percent);
+                    document.getElementById('fileWriteProgress').textContent = `${formatBytes(offset)} / ${formatBytes(totalLen)}`;
+                    document.getElementById('fileWriteSpeed').textContent = formatBytes(speed) + '/s';
+
+                    // Check if we're done
+                    if (offset >= totalLen) {
+                        break;
+                    }
+                }
+
+                if (fileWriteAborted) {
+                    document.getElementById('fileWriteStatus').textContent = 'Aborted';
+                    log('⏹ File upload aborted', 'info');
+                } else {
+                    const elapsed = (performance.now() - startTime) / 1000;
+                    const avgSpeed = totalLen / elapsed;
+                    document.getElementById('fileWriteStatus').textContent = 'Completed!';
+                    updateFileWriteProgress(100, 'Complete!');
+                    log(`✅ File upload complete: ${formatBytes(totalLen)} in ${elapsed.toFixed(2)}s (${formatBytes(avgSpeed)}/s)`, 'info');
+                }
+
+            } catch (error) {
+                document.getElementById('fileWriteStatus').textContent = `Error: ${error.message}`;
+                log(`❌ File upload error: ${error.message}`, 'error');
+            }
+
+            fileWriteRunning = false;
+            fileWriteData = null;
+            document.getElementById('startFileWriteBtn').disabled = !device;
+            document.getElementById('stopFileWriteBtn').disabled = true;
+        }
+
+        function stopFileWrite() {
+            fileWriteAborted = true;
+            log('⏹ Stopping file upload...', 'info');
+        }
+
+        // ==================== EMMC 其他指令 ====================
+        async function sendPathInfo() {
+            if (!device) {
+                log('Not connected!', 'error');
+                return;
+            }
+
+            const path = document.getElementById('pathInfoPath').value.trim();
+            if (!path) {
+                log('Please enter path', 'error');
+                return;
+            }
+
+            const infoDiv = document.getElementById('pathInfoResult');
+            infoDiv.style.display = 'block';
+            document.getElementById('pathInfoTxType').textContent = `${PB_MSG_TYPE.FilesystemPathInfoQuery} (FilesystemPathInfoQuery)`;
+            document.getElementById('pathInfoRxType').textContent = 'waiting...';
+            document.getElementById('pathInfoExist').textContent = '-';
+            document.getElementById('pathInfoSize').textContent = '-';
+            document.getElementById('pathInfoIsDir').textContent = '-';
+            document.getElementById('pathInfoTime').textContent = '-';
+            document.getElementById('pathInfoAttrs').textContent = '-';
+
+            log(`📋 [PathInfo] Querying: ${path}`, 'info');
+
+            try {
+                const pbPayload = pbEncoder.encodePathInfoQuery(path);
+                const resp = await sendPbMessage(PB_MSG_TYPE.FilesystemPathInfoQuery, pbPayload);
+
+                document.getElementById('pathInfoRxType').textContent = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+
+                if (resp.msgType === PB_MSG_TYPE.FilesystemPathInfo) {
+                    const pathInfo = pbDecoder.decodePathInfo(resp.pbPayload);
+                    document.getElementById('pathInfoExist').textContent = pathInfo.exist ? 'Yes' : 'No';
+                    document.getElementById('pathInfoSize').textContent = formatBytes(pathInfo.size);
+                    document.getElementById('pathInfoIsDir').textContent = pathInfo.directory ? 'Yes' : 'No';
+                    document.getElementById('pathInfoTime').textContent = `${pathInfo.year}-${String(pathInfo.month).padStart(2, '0')}-${String(pathInfo.day).padStart(2, '0')} ${String(pathInfo.hour).padStart(2, '0')}:${String(pathInfo.minute).padStart(2, '0')}:${String(pathInfo.second).padStart(2, '0')}`;
+                    
+                    const attrs = [];
+                    if (pathInfo.readonly) attrs.push('ReadOnly');
+                    if (pathInfo.hidden) attrs.push('Hidden');
+                    if (pathInfo.system) attrs.push('System');
+                    if (pathInfo.archive) attrs.push('Archive');
+                    document.getElementById('pathInfoAttrs').textContent = attrs.length > 0 ? attrs.join(', ') : 'None';
+
+                    log(`✅ [PathInfo] Success: exist=${pathInfo.exist}, size=${pathInfo.size}, isDir=${pathInfo.directory}`, 'info');
+                    addStatusEntry('PathInfoQuery', {
+                        'path': path,
+                        'exist': `${pathInfo.exist}`,
+                        'size': `${pathInfo.size}`,
+                        'is_dir': `${pathInfo.directory}`
+                    }, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const failure = pbDecoder.decodeFailure(resp.pbPayload);
+                    document.getElementById('pathInfoExist').textContent = 'Error';
+                    log(`❌ [PathInfo] Failure: code=${failure.code}, "${failure.message}"`, 'error');
+                    addStatusEntry('PathInfoQuery', {
+                        'path': path
+                    }, `Failure: "${failure.message}"`, failure.code);
+                } else {
+                    log(`❌ [PathInfo] Unexpected response type: ${resp.msgType}`, 'error');
+                    addStatusEntry('PathInfoQuery', {
+                        'path': path,
+                        'rx_msg_type': `${resp.msgType}`
+                    }, `Unexpected response type: ${resp.msgType}`, -1);
+                }
+            } catch (error) {
+                log(`❌ [PathInfo] Error: ${error.message}`, 'error');
+                document.getElementById('pathInfoRxType').textContent = 'error';
+                addStatusEntry('PathInfoQuery', {
+                    'path': path
+                }, `Error: ${error.message}`, -1);
+            }
+        }
+
+        // names follow DeviceFirmwareTargetType (FW_MGMT_TARGET_*)
+        const FW_TARGET_NAME = {
+            0: 'Invalid', 1: 'Crate', 2: 'Romloader', 3: 'Bootloader',
+            4: 'Application P1', 5: 'Application P2', 6: 'Coprocessor (BLE)',
+            7: 'SE01', 8: 'SE02', 9: 'SE03', 10: 'SE04'
+        };
+        // names follow DeviceFirmwareUpdateTaskStatus (FW_MGMT_UPDATER_TASK_STATUS_*)
+        const FW_STATUS_NAME = {
+            0: 'pending', 1: 'in_progress', 2: 'finished',
+            3: 'failed: file not found', 4: 'failed: file read', 5: 'failed: file write',
+            6: 'failed: verify', 7: 'failed: install', 8: 'failed: abort',
+            9: 'failed: busy', 10: 'failed: entry out of bounds'
+        };
+
+        function fwShowResult(txLabel, rxLabel, resultText) {
+            document.getElementById('fwUpdateResult').style.display = 'block';
+            document.getElementById('fwUpdateTxType').textContent = txLabel;
+            document.getElementById('fwUpdateRxType').textContent = rxLabel;
+            document.getElementById('fwUpdateResultText').textContent = resultText;
+        }
+
+        async function sendFirmwareStage() {
+            if (!device) { log('Not connected!', 'error'); return; }
+            const path = document.getElementById('fwUpdatePath').value.trim();
+            if (!path) { log('Please enter firmware file path', 'error'); return; }
+            const targetId = parseInt(document.getElementById('fwUpdateTargetType').value);
+            const targetName = FW_TARGET_NAME[targetId] || targetId;
+
+            fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateStage} (DeviceFirmwareUpdateStage)`, 'waiting...', '-');
+            log(`📦 [FwStage] target=${targetName}, path=${path}`, 'info');
+            try {
+                const pbPayload = pbEncoder.encodeFirmwareStage([{ targetId, path }]);
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceFirmwareUpdateStage, pbPayload, 10000);
+                const rxLabel = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+                if (resp.msgType === PB_MSG_TYPE.Success) {
+                    const d = pbDecoder.decodeSuccess(resp.pbPayload);
+                    fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateStage} (DeviceFirmwareUpdateStage)`, rxLabel, `Staged: "${d.message || 'OK'}"`);
+                    log(`✅ [FwStage] Success`, 'info');
+                    addStatusEntry('FwUpdateStage', { 'target': targetName, 'path': path }, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const f = pbDecoder.decodeFailure(resp.pbPayload);
+                    fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateStage} (DeviceFirmwareUpdateStage)`, rxLabel, `Failure: code=${f.code} sub=${f.subcode} "${f.message}"`);
+                    log(`❌ [FwStage] Failure: code=${f.code}, "${f.message}"`, 'error');
+                    addStatusEntry('FwUpdateStage', { 'target': targetName, 'path': path }, `Failure: "${f.message}"`, f.code);
+                } else {
+                    fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateStage} (DeviceFirmwareUpdateStage)`, rxLabel, 'Unexpected response');
+                    addStatusEntry('FwUpdateStage', { 'rx_msg_type': `${resp.msgType}` }, 'Unexpected response', -1);
+                }
+            } catch (error) {
+                fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateStage} (DeviceFirmwareUpdateStage)`, 'error', `Error: ${error.message}`);
+                log(`❌ [FwStage] Error: ${error.message}`, 'error');
+                addStatusEntry('FwUpdateStage', { 'target': targetName, 'path': path }, `Error: ${error.message}`, -1);
+            }
+        }
+
+        async function sendFirmwareRequest() {
+            if (!device) { log('Not connected!', 'error'); return; }
+            fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateRequest} (DeviceFirmwareUpdateRequest)`, 'waiting (confirm on device)...', '-');
+            log(`🚀 [FwRequest] Requesting install — confirm on the device screen`, 'info');
+            try {
+                // reply arrives only after the on-device confirm + install completes
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceFirmwareUpdateRequest, new Uint8Array(0), 300000);
+                const rxLabel = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+                if (resp.msgType === PB_MSG_TYPE.Success) {
+                    const d = pbDecoder.decodeSuccess(resp.pbPayload);
+                    fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateRequest} (DeviceFirmwareUpdateRequest)`, rxLabel, `Success: "${d.message || 'update finished'}"`);
+                    log(`✅ [FwRequest] Success`, 'info');
+                    addStatusEntry('FwUpdateRequest', {}, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const f = pbDecoder.decodeFailure(resp.pbPayload);
+                    fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateRequest} (DeviceFirmwareUpdateRequest)`, rxLabel, `Failure: code=${f.code} sub=${f.subcode} "${f.message}"`);
+                    log(`❌ [FwRequest] Failure: code=${f.code}, "${f.message}"`, 'error');
+                    addStatusEntry('FwUpdateRequest', {}, `Failure: "${f.message}"`, f.code);
+                } else {
+                    fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateRequest} (DeviceFirmwareUpdateRequest)`, rxLabel, 'Unexpected response');
+                    addStatusEntry('FwUpdateRequest', { 'rx_msg_type': `${resp.msgType}` }, 'Unexpected response', -1);
+                }
+            } catch (error) {
+                fwShowResult(`${PB_MSG_TYPE.DeviceFirmwareUpdateRequest} (DeviceFirmwareUpdateRequest)`, 'error', `Error: ${error.message}`);
+                log(`❌ [FwRequest] Error: ${error.message}`, 'error');
+                addStatusEntry('FwUpdateRequest', {}, `Error: ${error.message}`, -1);
+            }
+        }
+
+        function renderFwRecords(records) {
+            const box = document.getElementById('fwRecords');
+            box.style.display = 'block';
+            if (records.length === 0) {
+                box.innerHTML = '<div style="color:#666;font-size:14px;margin-top:8px;">(no records)</div>';
+                return;
+            }
+            let html = '<table class="records"><tr><th>Target</th><th>Status</th><th>Version</th><th>Path</th></tr>';
+            for (const r of records) {
+                const name = FW_STATUS_NAME[r.status] ?? (r.status === null ? '-' : r.status);
+                const cls = r.status === 2 ? 'ok' : (r.status === null || r.status <= 1 ? 'pending' : 'bad');
+                html += `<tr><td>${FW_TARGET_NAME[r.targetId] || r.targetId}</td>` +
+                        `<td><span class="badge ${cls}">${name}</span></td>` +
+                        `<td>${r.payloadVersion !== null ? '0x' + r.payloadVersion.toString(16) : '-'}</td>` +
+                        `<td class="mono">${r.path || '-'}</td></tr>`;
+            }
+            box.innerHTML = html + '</table>';
+        }
+
+        async function queryFirmwareStatus() {
+            if (!device) { log('Not connected!', 'error'); return; }
+            log(`📋 [FwStatus] Polling update records`, 'info');
+            try {
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceFirmwareUpdateStatusGet, new Uint8Array(0), 5000);
+                if (resp.msgType === PB_MSG_TYPE.DeviceFirmwareUpdateStatus) {
+                    const s = pbDecoder.decodeFirmwareUpdateStatus(resp.pbPayload);
+                    renderFwRecords(s.records);
+                    const summary = s.records.map(r => `${FW_TARGET_NAME[r.targetId] || r.targetId}=${FW_STATUS_NAME[r.status] ?? r.status}`).join(', ');
+                    log(`✅ [FwStatus] ${summary || '(empty)'}`, 'info');
+                    addStatusEntry('FwUpdateStatusGet', { 'records': `${s.records.length}` }, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const f = pbDecoder.decodeFailure(resp.pbPayload);
+                    log(`❌ [FwStatus] Failure: code=${f.code}, "${f.message}"`, 'error');
+                    addStatusEntry('FwUpdateStatusGet', {}, `Failure: "${f.message}"`, f.code);
+                } else {
+                    log(`❌ [FwStatus] Unexpected response type: ${resp.msgType}`, 'error');
+                    addStatusEntry('FwUpdateStatusGet', { 'rx_msg_type': `${resp.msgType}` }, 'Unexpected response', -1);
+                }
+            } catch (error) {
+                log(`❌ [FwStatus] Error: ${error.message}`, 'error');
+                addStatusEntry('FwUpdateStatusGet', {}, `Error: ${error.message}`, -1);
+            }
+        }
+
+        // ==================== File Write Test ====================
+        let fwTestRunning = false;
+        let fwTestAborted = false;
+        let fwTestDataSource = 'file';
+
+        function switchTestDataSource(src) {
+            fwTestDataSource = src;
+            document.getElementById('testSrcFile').style.display = src === 'file' ? 'block' : 'none';
+            document.getElementById('testSrcRandom').style.display = src === 'random' ? 'block' : 'none';
+            document.getElementById('testSrcFileBtn').className = 'tab-btn' + (src === 'file' ? ' active' : '');
+            document.getElementById('testSrcRandBtn').className = 'tab-btn' + (src === 'random' ? ' active' : '');
+        }
+
+        function generateRandomData(size) {
+            const data = new Uint8Array(size);
+            crypto.getRandomValues(data);
+            return data;
+        }
+
+        async function readFileFromDevice(path, totalSize, chunkLen) {
+            let offset = 0;
+            const result = new Uint8Array(totalSize);
+            while (offset < totalSize) {
+                const thisChunk = Math.min(chunkLen, totalSize - offset);
+                const fileBytes = pbEncoder.encodeFile(path, offset, totalSize);
+                const pbPayload = pbEncoder.encodeFileRead(fileBytes, thisChunk);
+                const resp = await sendPbMessage(PB_MSG_TYPE.FilesystemFileRead, pbPayload, 10000);
+                if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const failure = pbDecoder.decodeFailure(resp.pbPayload);
+                    throw new Error(`Read failed: code=${failure.code}, "${failure.message}"`);
+                }
+                if (resp.msgType !== PB_MSG_TYPE.FilesystemFile) {
+                    throw new Error(`Unexpected read response: ${resp.msgType}`);
+                }
+                const decoded = pbDecoder.decodeFile(resp.pbPayload);
+                if (decoded.data && decoded.data.length > 0) {
+                    result.set(decoded.data, offset);
+                    offset += decoded.data.length;
+                } else {
+                    throw new Error(`Empty data in read response at offset ${offset}`);
+                }
+            }
+            return result;
+        }
+
+        function compareData(a, b) {
+            if (a.length !== b.length) return { match: false, detail: `size mismatch: ${a.length} vs ${b.length}` };
+            for (let i = 0; i < a.length; i++) {
+                if (a[i] !== b[i]) return { match: false, detail: `mismatch at offset ${i}: 0x${a[i].toString(16)} vs 0x${b[i].toString(16)}` };
+            }
+            return { match: true, detail: 'OK' };
+        }
+
+        async function startFileWriteTest() {
+            if (!device) { log('Not connected!', 'error'); return; }
+
+            const targetPath = document.getElementById('fwTestPath').value.trim();
+            if (!targetPath) { log('Please enter target path', 'error'); return; }
+
+            const chunkSize = parseInt(document.getElementById('fwTestChunkSize').value) || 1024;
+            if (chunkSize < 64 || chunkSize > 4096) { log('Chunk size must be 64-4096 bytes', 'error'); return; }
+
+            const totalRounds = parseInt(document.getElementById('fwTestCount').value);
+            const infiniteMode = totalRounds === 0;
+            const intervalMs = parseInt(document.getElementById('fwTestInterval').value) || 0;
+            const doVerify = document.getElementById('fwTestVerify').checked;
+
+            let testData, dataName;
+            if (fwTestDataSource === 'file') {
+                const fileInput = document.getElementById('fwTestFileInput');
+                const file = fileInput.files[0];
+                if (!file) { log('Please select a file first', 'error'); return; }
+                try { testData = new Uint8Array(await file.arrayBuffer()); }
+                catch (e) { log(`Failed to read file: ${e.message}`, 'error'); return; }
+                dataName = file.name;
+            } else {
+                const randSize = parseInt(document.getElementById('fwTestRandSize').value) || 4096;
+                if (randSize < 64 || randSize > 1048576) { log('Random size must be 64-1048576 bytes', 'error'); return; }
+                testData = generateRandomData(randSize);
+                dataName = `random(${formatBytes(randSize)})`;
+            }
+
+            const totalLen = testData.length;
+            fwTestRunning = true;
+            fwTestAborted = false;
+
+            document.getElementById('startFwTestBtn').disabled = true;
+            document.getElementById('stopFwTestBtn').disabled = false;
+            document.getElementById('fwTestProgressBar').style.display = 'block';
+            document.getElementById('fwTestInfo').style.display = 'block';
+            document.getElementById('fwTestFileName').textContent = dataName;
+            document.getElementById('fwTestFileSize').textContent = formatBytes(totalLen);
+            document.getElementById('fwTestStatus').textContent = 'Running...';
+            document.getElementById('fwTestSuccess').textContent = '0';
+            document.getElementById('fwTestFailed').textContent = '0';
+            document.getElementById('fwTestVerify_result').textContent = doVerify ? 'Pending' : 'Disabled';
+
+            const roundsLabel = infiniteMode ? 'infinite' : totalRounds;
+            log(`[FileWriteTest] Start: ${dataName} (${formatBytes(totalLen)}) x${roundsLabel}, interval=${intervalMs}ms, verify=${doVerify}`, 'info');
+
+            let successCount = 0, failCount = 0, verifyOk = 0, verifyFail = 0;
+            const testStartTime = performance.now();
+
+            for (let round = 1; (infiniteMode || round <= totalRounds) && !fwTestAborted; round++) {
+                const roundsText = infiniteMode ? `${round} / inf` : `${round} / ${totalRounds}`;
+                document.getElementById('fwTestRound').textContent = roundsText;
+
+                if (!infiniteMode) {
+                    const overallPercent = ((round - 1) / totalRounds) * 100;
+                    const fill = document.getElementById('fwTestProgressFill');
+                    fill.style.width = overallPercent + '%';
+                    fill.textContent = overallPercent.toFixed(1) + '%';
+                }
+
+                if (fwTestDataSource === 'random') {
+                    testData = generateRandomData(totalLen);
+                }
+
+                log(`[FileWriteTest] Round ${roundsText} - writing`, 'info');
+
+                let offset = 0;
+                let isFirstChunk = true;
+                let roundFailed = false;
+                const roundStart = performance.now();
+
+                try {
+                    while (offset < totalLen && !fwTestAborted) {
+                        const thisChunkSize = Math.min(chunkSize, totalLen - offset);
+                        const chunkData = testData.slice(offset, offset + thisChunkSize);
+
+                        const resp = await sendFileWriteChunk(targetPath, offset, totalLen, chunkData, isFirstChunk);
+                        isFirstChunk = false;
+
+                        const processedByte = resp.processedByte !== null ? resp.processedByte : (offset + thisChunkSize);
+                        offset = processedByte;
+
+                        const roundPercent = (offset / totalLen) * 100;
+                        document.getElementById('fwTestRoundProgress').textContent = `${formatBytes(offset)} / ${formatBytes(totalLen)} (${roundPercent.toFixed(1)}%)`;
+
+                        const elapsed = (performance.now() - roundStart) / 1000;
+                        if (elapsed > 0) document.getElementById('fwTestSpeed').textContent = formatBytes(offset / elapsed) + '/s';
+
+                        if (offset >= totalLen) break;
+                    }
+
+                    if (doVerify && !fwTestAborted && !roundFailed) {
+                        document.getElementById('fwTestStatus').textContent = `Round ${round} verifying...`;
+                        log(`[FileWriteTest] Round ${round} - verifying`, 'info');
+                        const readBack = await readFileFromDevice(targetPath, totalLen, chunkSize);
+                        const cmp = compareData(testData, readBack);
+                        if (cmp.match) {
+                            verifyOk++;
+                            log(`[FileWriteTest] Round ${round} verify: OK`, 'info');
+                        } else {
+                            verifyFail++;
+                            roundFailed = true;
+                            log(`[FileWriteTest] Round ${round} verify FAILED: ${cmp.detail}`, 'error');
+                        }
+                        document.getElementById('fwTestVerify_result').textContent = `OK:${verifyOk} FAIL:${verifyFail}`;
+                    }
+                } catch (error) {
+                    roundFailed = true;
+                    failCount++;
+                    document.getElementById('fwTestFailed').textContent = `${failCount}`;
+                    log(`[FileWriteTest] Round ${round} failed: ${error.message}`, 'error');
+                }
+
+                if (!roundFailed && !fwTestAborted) {
+                    successCount++;
+                    document.getElementById('fwTestSuccess').textContent = `${successCount}`;
+                }
+
+                if (!infiniteMode) {
+                    const donePercent = (round / totalRounds) * 100;
+                    const fill = document.getElementById('fwTestProgressFill');
+                    fill.style.width = donePercent + '%';
+                    fill.textContent = donePercent.toFixed(1) + '%';
+                }
+
+                document.getElementById('fwTestStatus').textContent = `Running... (S:${successCount} F:${failCount})`;
+
+                if (!fwTestAborted && intervalMs > 0) {
+                    await new Promise(resolve => {
+                        const id = setInterval(() => {
+                            if (fwTestAborted) { clearInterval(id); resolve(); }
+                        }, 50);
+                        setTimeout(() => { clearInterval(id); resolve(); }, intervalMs);
+                    });
+                }
+            }
+
+            const totalElapsed = ((performance.now() - testStartTime) / 1000).toFixed(2);
+            const verifyStr = doVerify ? `, verify OK:${verifyOk} FAIL:${verifyFail}` : '';
+            if (fwTestAborted) {
+                document.getElementById('fwTestStatus').textContent = `Aborted (${totalElapsed}s)`;
+                log(`[FileWriteTest] Aborted. Success: ${successCount}, Failed: ${failCount}${verifyStr}`, 'info');
+            } else {
+                document.getElementById('fwTestStatus').textContent = `Done (${totalElapsed}s)`;
+                log(`[FileWriteTest] Done. Success: ${successCount}, Failed: ${failCount}${verifyStr}, Time: ${totalElapsed}s`, 'info');
+            }
+
+            addStatusEntry('FileWriteTest', {
+                'rounds': infiniteMode ? `${successCount + failCount}/inf` : `${totalRounds}`,
+                'interval': `${intervalMs}ms`,
+                'success': `${successCount}`, 'failed': `${failCount}`,
+                'verify': doVerify ? `OK:${verifyOk} FAIL:${verifyFail}` : 'off',
+                'time': `${totalElapsed}s`
+            }, fwTestAborted ? 'Aborted' : 'Completed', failCount > 0 ? -1 : 0);
+
+            fwTestRunning = false;
+            document.getElementById('startFwTestBtn').disabled = !device;
+            document.getElementById('stopFwTestBtn').disabled = true;
+        }
+
+        function stopFileWriteTest() {
+            fwTestAborted = true;
+            log('[FileWriteTest] Stopping...', 'info');
+        }
+
+        const DISK_CTRL_NAME = { 0: 'Disable MSC', 1: 'Enable MSC' };
+
+        async function sendDiskControl() {
+            if (!device) {
+                log('Not connected!', 'error');
+                return;
+            }
+
+            const enable = parseInt(document.getElementById('diskCtrlEnable').value);
+
+            const infoDiv = document.getElementById('diskCtrlResult');
+            infoDiv.style.display = 'block';
+            document.getElementById('diskCtrlTxType').textContent = `${PB_MSG_TYPE.DeviceMiscUsbMscControl} (DeviceMiscUsbMscControl)`;
+            document.getElementById('diskCtrlRxType').textContent = 'waiting...';
+            document.getElementById('diskCtrlResultText').textContent = '-';
+
+            log(`💾 [DiskControl] ${DISK_CTRL_NAME[enable] || enable}`, 'info');
+
+            try {
+                const pbPayload = pbEncoder.encodeMscControl(enable === 1);
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceMiscUsbMscControl, pbPayload);
+
+                document.getElementById('diskCtrlRxType').textContent = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+
+                if (resp.msgType === PB_MSG_TYPE.Success) {
+                    const decoded = pbDecoder.decodeSuccess(resp.pbPayload);
+                    document.getElementById('diskCtrlResultText').textContent = `Success: "${decoded.message || 'OK'}"`;
+                    log(`✅ [DiskControl] Success: "${decoded.message || 'OK'}"`, 'info');
+                    addStatusEntry('MscControl', {
+                        'enable': DISK_CTRL_NAME[enable] || enable,
+                        'rx_msg_type': `${resp.msgType}`
+                    }, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const failure = pbDecoder.decodeFailure(resp.pbPayload);
+                    document.getElementById('diskCtrlResultText').textContent = `Failure: code=${failure.code}, "${failure.message}"`;
+                    log(`❌ [DiskControl] Failure: code=${failure.code}, "${failure.message}"`, 'error');
+                    addStatusEntry('MscControl', {
+                        'enable': DISK_CTRL_NAME[enable] || enable
+                    }, `Failure: "${failure.message}"`, failure.code);
+                } else {
+                    document.getElementById('diskCtrlResultText').textContent = `Unexpected response type: ${resp.msgType}`;
+                    log(`❌ [DiskControl] Unexpected response type: ${resp.msgType}`, 'error');
+                    addStatusEntry('MscControl', {
+                        'enable': DISK_CTRL_NAME[enable] || enable,
+                        'rx_msg_type': `${resp.msgType}`
+                    }, `Unexpected response type: ${resp.msgType}`, -1);
+                }
+            } catch (error) {
+                log(`❌ [DiskControl] Error: ${error.message}`, 'error');
+                document.getElementById('diskCtrlRxType').textContent = 'error';
+                document.getElementById('diskCtrlResultText').textContent = `Error: ${error.message}`;
+                addStatusEntry('MscControl', {
+                    'enable': DISK_CTRL_NAME[enable] || enable
+                }, `Error: ${error.message}`, -1);
+            }
+        }
+
+        const REBOOT_TYPE_NAME = { 0: 'Normal', 1: 'Romloader', 2: 'Bootloader' };
+
+        async function sendReboot() {
+            if (!device) {
+                log('Not connected!', 'error');
+                return;
+            }
+
+            const rebootType = parseInt(document.getElementById('rebootType').value);
+
+            const infoDiv = document.getElementById('rebootResult');
+            infoDiv.style.display = 'block';
+            document.getElementById('rebootTxType').textContent = `${PB_MSG_TYPE.DeviceReboot} (DeviceReboot)`;
+            document.getElementById('rebootRxType').textContent = 'waiting...';
+            document.getElementById('rebootResultText').textContent = '-';
+
+            log(`🔄 [Reboot] Rebooting device: type=${REBOOT_TYPE_NAME[rebootType] || rebootType}`, 'info');
+
+            try {
+                const pbPayload = pbEncoder.encodeReboot(rebootType);
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceReboot, pbPayload);
+
+                document.getElementById('rebootRxType').textContent = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+
+                if (resp.msgType === PB_MSG_TYPE.Success) {
+                    const decoded = pbDecoder.decodeSuccess(resp.pbPayload);
+                    document.getElementById('rebootResultText').textContent = `Success: "${decoded.message || 'Reboot initiated'}"`;
+                    log(`✅ [Reboot] Success: "${decoded.message || 'Reboot initiated'}"`, 'info');
+                    addStatusEntry('Reboot', {
+                        'type': REBOOT_TYPE_NAME[rebootType] || rebootType,
+                        'rx_msg_type': `${resp.msgType}`
+                    }, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const failure = pbDecoder.decodeFailure(resp.pbPayload);
+                    document.getElementById('rebootResultText').textContent = `Failure: code=${failure.code}, "${failure.message}"`;
+                    log(`❌ [Reboot] Failure: code=${failure.code}, "${failure.message}"`, 'error');
+                    addStatusEntry('Reboot', {
+                        'type': REBOOT_TYPE_NAME[rebootType] || rebootType
+                    }, `Failure: "${failure.message}"`, failure.code);
+                } else {
+                    document.getElementById('rebootResultText').textContent = `Unexpected response type: ${resp.msgType}`;
+                    log(`❌ [Reboot] Unexpected response type: ${resp.msgType}`, 'error');
+                    addStatusEntry('Reboot', {
+                        'type': REBOOT_TYPE_NAME[rebootType] || rebootType,
+                        'rx_msg_type': `${resp.msgType}`
+                    }, `Unexpected response type: ${resp.msgType}`, -1);
+                }
+            } catch (error) {
+                log(`❌ [Reboot] Error: ${error.message}`, 'error');
+                document.getElementById('rebootRxType').textContent = 'error';
+                document.getElementById('rebootResultText').textContent = `Error: ${error.message}`;
+                addStatusEntry('Reboot', {
+                    'type': REBOOT_TYPE_NAME[rebootType] || rebootType
+                }, `Error: ${error.message}`, -1);
+            }
+        }
+
+        // ==================== Protocol Info ====================
+        async function sendProtocolInfo() {
+            if (!device) { log('Not connected!', 'error'); return; }
+            log(`ℹ️ [ProtocolInfo] Querying`, 'info');
+            try {
+                const resp = await sendPbMessage(PB_MSG_TYPE.ProtocolInfoRequest, new Uint8Array(0), 5000);
+                if (resp.msgType !== PB_MSG_TYPE.ProtocolInfo) {
+                    log(`❌ [ProtocolInfo] Unexpected response type: ${resp.msgType}`, 'error');
+                    addStatusEntry('ProtocolInfo', { 'rx_msg_type': `${resp.msgType}` }, 'Unexpected response', -1);
+                    return;
+                }
+                const info = pbDecoder.decodeProtocolInfo(resp.pbPayload);
+                document.getElementById('protoInfoResult').style.display = 'block';
+                document.getElementById('protoInfoVersion').textContent = info.version;
+                document.getElementById('protoInfoFingerprint').textContent = info.fingerprint;
+                document.getElementById('protoInfoCount').textContent = `${info.supported.length} message types`;
+                document.getElementById('protoInfoSupported').textContent =
+                    info.supported.map(id => `${id} ${PB_MSG_NAME[id] || ''}`.trim()).join('  |  ');
+                log(`✅ [ProtocolInfo] ${info.fingerprint} — ${info.supported.length} messages`, 'info');
+                addStatusEntry('ProtocolInfo', { 'fingerprint': info.fingerprint }, `${info.supported.length} messages`, 0);
+            } catch (error) {
+                log(`❌ [ProtocolInfo] Error: ${error.message}`, 'error');
+                addStatusEntry('ProtocolInfo', {}, `Error: ${error.message}`, -1);
+            }
+        }
+
+        // ==================== FindMy Token ====================
+        const FINDMY_TOKEN_MAX_LEN = 256; // DeviceFindMyTokenUpdate.token max_size
+        let findmyTokenData = null;
+
+        document.getElementById('findmyTokenFile').addEventListener('change', async (ev) => {
+            findmyTokenData = null;
+            const file = ev.target.files[0];
+            const infoDiv = document.getElementById('findmyFileInfo');
+            if (!file) { infoDiv.style.display = 'none'; return; }
+            const data = new Uint8Array(await file.arrayBuffer());
+            infoDiv.style.display = 'block';
+            document.getElementById('findmyFileName').textContent = file.name;
+            const sizeEl = document.getElementById('findmyFileSize');
+            if (data.length === 0 || data.length > FINDMY_TOKEN_MAX_LEN) {
+                sizeEl.textContent = `${data.length} B — INVALID (must be 1..${FINDMY_TOKEN_MAX_LEN} B)`;
+                sizeEl.style.color = '#e74c3c';
+                document.getElementById('findmyFilePreview').textContent = '-';
+                return;
+            }
+            sizeEl.textContent = `${data.length} B`;
+            sizeEl.style.color = '';
+            const preview = Array.from(data.slice(0, 32)).map(b => b.toString(16).padStart(2, '0')).join(' ');
+            document.getElementById('findmyFilePreview').textContent = preview + (data.length > 32 ? ' …' : '');
+            findmyTokenData = data;
+        });
+
+        async function sendFindMyTokenUpdate() {
+            if (!device) { log('Not connected!', 'error'); return; }
+            if (!findmyTokenData) { log('Please select a valid token file first (1..256 bytes)', 'error'); return; }
+
+            const infoDiv = document.getElementById('findmyImportResult');
+            infoDiv.style.display = 'block';
+            document.getElementById('findmyImportTxType').textContent = `${PB_MSG_TYPE.DeviceFindMyTokenUpdate} (DeviceFindMyTokenUpdate)`;
+            document.getElementById('findmyImportRxType').textContent = 'waiting...';
+            document.getElementById('findmyImportResultText').textContent = '-';
+
+            log(`📥 [FindMyToken] Importing ${findmyTokenData.length} bytes`, 'tx');
+            try {
+                const pbPayload = pbEncoder.encodeFindMyTokenUpdate(findmyTokenData);
+                // the reply mirrors the coprocessor ack; on success the BLE module resets
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceFindMyTokenUpdate, pbPayload, 8000);
+                document.getElementById('findmyImportRxType').textContent = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+                if (resp.msgType === PB_MSG_TYPE.Success) {
+                    document.getElementById('findmyImportResultText').textContent = 'Success — token accepted, BLE module is resetting';
+                    log(`✅ [FindMyToken] Import success (coprocessor will reset)`, 'info');
+                    addStatusEntry('FindMyTokenUpdate', { 'token_len': `${findmyTokenData.length}` }, 'Success', 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const f = pbDecoder.decodeFailure(resp.pbPayload);
+                    document.getElementById('findmyImportResultText').textContent = `Failure: code=${f.code} "${f.message}"`;
+                    log(`❌ [FindMyToken] Import failure: code=${f.code}, "${f.message}"`, 'error');
+                    addStatusEntry('FindMyTokenUpdate', { 'token_len': `${findmyTokenData.length}` }, `Failure: "${f.message}"`, f.code);
+                } else {
+                    document.getElementById('findmyImportResultText').textContent = `Unexpected response type: ${resp.msgType}`;
+                    addStatusEntry('FindMyTokenUpdate', { 'rx_msg_type': `${resp.msgType}` }, 'Unexpected response', -1);
+                }
+            } catch (error) {
+                document.getElementById('findmyImportRxType').textContent = 'error';
+                document.getElementById('findmyImportResultText').textContent = `Error: ${error.message} (no reply = coprocessor did not answer)`;
+                log(`❌ [FindMyToken] Import error: ${error.message}`, 'error');
+                addStatusEntry('FindMyTokenUpdate', {}, `Error: ${error.message}`, -1);
+            }
+        }
+
+        async function sendFindMyTokenStateGet() {
+            if (!device) { log('Not connected!', 'error'); return; }
+
+            const infoDiv = document.getElementById('findmyQueryResult');
+            infoDiv.style.display = 'block';
+            document.getElementById('findmyQueryTxType').textContent = `${PB_MSG_TYPE.DeviceFindMyTokenStateGet} (DeviceFindMyTokenStateGet)`;
+            document.getElementById('findmyQueryRxType').textContent = 'waiting...';
+            document.getElementById('findmyQueryBurned').textContent = '-';
+
+            log(`🔍 [FindMyToken] Querying burn state`, 'tx');
+            try {
+                const resp = await sendPbMessage(PB_MSG_TYPE.DeviceFindMyTokenStateGet, new Uint8Array(0), 5000);
+                document.getElementById('findmyQueryRxType').textContent = `${resp.msgType} (${PB_MSG_NAME[resp.msgType] || 'Unknown'})`;
+                if (resp.msgType === PB_MSG_TYPE.DeviceFindMyTokenState) {
+                    const state = pbDecoder.decodeFindMyTokenState(resp.pbPayload);
+                    document.getElementById('findmyQueryBurned').innerHTML =
+                        state.burned ? '<span class="badge ok">BURNED</span>' : '<span class="badge pending">NOT BURNED</span>';
+                    log(`✅ [FindMyToken] State: burned=${state.burned}`, 'info');
+                    addStatusEntry('FindMyTokenStateGet', {}, `burned=${state.burned}`, 0);
+                } else if (resp.msgType === PB_MSG_TYPE.Failure) {
+                    const f = pbDecoder.decodeFailure(resp.pbPayload);
+                    document.getElementById('findmyQueryBurned').textContent = `Failure: code=${f.code} "${f.message}"`;
+                    log(`❌ [FindMyToken] Query failure: code=${f.code}, "${f.message}"`, 'error');
+                    addStatusEntry('FindMyTokenStateGet', {}, `Failure: "${f.message}"`, f.code);
+                } else {
+                    document.getElementById('findmyQueryBurned').textContent = `Unexpected response type: ${resp.msgType}`;
+                    addStatusEntry('FindMyTokenStateGet', { 'rx_msg_type': `${resp.msgType}` }, 'Unexpected response', -1);
+                }
+            } catch (error) {
+                document.getElementById('findmyQueryRxType').textContent = 'error';
+                document.getElementById('findmyQueryBurned').textContent = `Error: ${error.message} (no reply = coprocessor did not answer)`;
+                log(`❌ [FindMyToken] Query error: ${error.message}`, 'error');
+                addStatusEntry('FindMyTokenStateGet', {}, `Error: ${error.message}`, -1);
+            }
+        }
+    </script>
+</body>
+</html>
+
